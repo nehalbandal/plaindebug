@@ -19,8 +19,10 @@ This starts the landing page and debugger together; open the landing page at `ht
 npm run build:all
 ```
 
-Deploy the resulting `dist` directory with the root [`wrangler.jsonc`](./wrangler.jsonc):
+For a Cloudflare Workers Git deployment, configure the repository root as the project root, set the build command to `npm run build:all`, and set the deploy command to:
 
 ```bash
-npx wrangler deploy
+npx wrangler deploy --config ./wrangler.jsonc
 ```
+
+The root Worker config publishes `./dist`. Do not configure Cloudflare to publish `apps/web/dist`; that directory contains only the landing page. After the build, verify `dist/mcp-debugger/index.html` exists before deploying.

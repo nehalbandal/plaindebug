@@ -1,0 +1,14 @@
+{
+  "name": "agent-devtools",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "build": "npm run build --workspaces --if-present",
+    "dev:mcp": "npm run dev --workspace=@agent-devtools/mcp-debugger",
+    "build:mcp": "npm run build --workspace=@agent-devtools/mcp-debugger"
+  }
+}

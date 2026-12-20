@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light;
+}
+
+[class~="text-[10px]"],
+[class~="text-[11px]"] {
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.dark-minifier-preview > div {
+  background-color: #fff;
+  border-color: #e2e8f0;
+  color: #0f172a;
+  box-shadow: 0 1px 2px rgb(15 23 42 / 0.08);
+}
+
+.dark-minifier-preview > div > div:first-child h2 {
+  color: #334155;
+}
+
+.dark-minifier-preview > div > div:first-child p {
+  color: #475569;
+}
+
+.dark-minifier-preview > div > div:first-child p code {
+  color: #334155;
+}
+
+.dark-minifier-preview > div > div:first-child > div button:not(.bg-sky-600) {
+  border: 1px solid #cbd5e1;
+  background-color: #f8fafc;
+  color: #334155;
+}
+
+.dark-minifier-preview
+  > div
+  > div:first-child
+  > div
+  button:not(.bg-sky-600):hover {
+  background-color: #e2e8f0;
+}
+
+.dark-minifier-preview > div > div:first-child > div button.bg-sky-600:hover {
+  background-color: #0369a1;
+}

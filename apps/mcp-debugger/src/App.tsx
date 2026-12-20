@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import TokenizerWorker from './workers/tokenizer.worker?worker';
 import {
   SAMPLE_MCP_TOOL_CALL_RESULT,
@@ -6,8 +6,6 @@ import {
 } from './data/sampleMcpPayload';
 import { MinifierDiff } from './components/MinifierDiff';
 import { CostActionPlan } from './components/CostActionPlan';
-import { AboutModal } from './components/AboutModal';
-import { LocalStatusPopover } from './components/LocalStatusPopover';
 import { CategoryAttributionBar } from './components/CategoryAttributionBar';
 import { DualCostComparisonCard } from './components/DualCostComparisonCard';
 import { formatJsonErrorHint } from './utils/jsonErrorHint';
@@ -94,7 +92,6 @@ export function App() {
     () => new Map()
   );
   const [runtimeCappedRows, setRuntimeCappedRows] = useState<number | null>(null);
-  const [isAboutOpen, setIsAboutOpen] = useState(false);
   const [verifiedTokenSavings, setVerifiedTokenSavings] = useState(0);
 
   const workerRef = useRef<Worker | null>(null);
@@ -111,9 +108,6 @@ export function App() {
     encoding: AnalysisResult['encoding'];
   } | null>(null);
   const deepDiveRef = useRef<HTMLDetailsElement>(null);
-  const aboutButtonRef = useRef<HTMLButtonElement>(null);
-
-  const closeAbout = useCallback(() => setIsAboutOpen(false), []);
 
   const [presets, setPresets] = useState<PricingPreset[]>(DEFAULT_PRICING_PRESETS);
   const [selectedPresetId, setSelectedPresetId] = useState<string>(
@@ -467,84 +461,90 @@ export function App() {
 
   return (
     <main
-      className={`min-h-screen bg-slate-50 p-6 font-sans text-slate-900 ${
+      className={`min-h-screen bg-slate-50 font-sans text-slate-900 ${
         simulationActive ? 'pb-28' : ''
       }`}
     >
-      <div className="max-w-6xl mx-auto space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 pb-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              LLM &amp; MCP Payload Optimizer
-            </h1>
-            <p className="text-sm text-slate-600">
+      <div className="mx-auto w-full max-w-[1360px] space-y-6 px-[34px] pb-8 max-[660px]:px-[14px] max-[660px]:pb-6">
+        <header>
+          <div className="flex min-h-[68px] items-center border-b border-slate-200">
+            <a
+              href="/"
+              aria-label="Agent DevTools home"
+              className="inline-flex items-center gap-[11px] text-[13px] font-semibold text-slate-900 no-underline"
+            >
+              <span className="grid size-[30px] shrink-0 place-items-center rounded-[9px] border border-slate-300 bg-white font-mono text-xs text-sky-700">
+                {'{ }'}
+              </span>
+              <span>
+                Agent DevTools <span className="px-1 text-slate-400">/</span> MCP Debugger
+              </span>
+            </a>
+          </div>
+
+          <div className="pb-0 pt-8">
+            <div className="mb-2 flex flex-wrap items-center gap-3">
+              <p className="m-0 text-[11px] font-bold tracking-[0.14em] text-slate-500">
+                MCP PAYLOAD OPTIMIZER
+              </p>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-2 py-1 text-[11px] text-green-800">
+                <span className="size-1.5 rounded-full bg-green-500" aria-hidden="true" />
+                Local-only · Zero uploads · CSP strict
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-5">
+              <h1 className="m-0 text-[clamp(25px,3vw,34px)] font-semibold tracking-[-0.045em] text-slate-900">
+                LLM &amp; MCP Payload Optimizer
+              </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="sr-only" role="status" aria-live="polite">
+                  Local tokenizer worker {workerStatus.status}
+                  {workerStatus.status === 'error' ? `: ${workerStatus.initMessage}` : ''}
+                </span>
+                <select
+                  aria-label="Tokenizer encoding"
+                  value={encoding}
+                  onChange={(e) =>
+                    handleEncodingChange(e.target.value as TokenizerEncodingId)
+                  }
+                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
+                >
+                  <option value="claude">claude (est.)</option>
+                  <option value="o200k_base">o200k_base (est.)</option>
+                  <option value="cl100k_base">cl100k_base (est.)</option>
+                </select>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTool(null);
+                    handlePayloadModeChange('definitions');
+                    handleRawJsonChange(SAMPLE_MCP_TOOLS_LIST);
+                  }}
+                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 hover:bg-slate-100"
+                >
+                  Load Sample
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedTool(null);
+                    handlePayloadModeChange('runtime');
+                    handleRawJsonChange(SAMPLE_MCP_TOOL_CALL_RESULT);
+                  }}
+                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 hover:bg-slate-100"
+                >
+                  Load Runtime Sample
+                </button>
+              </div>
+            </div>
+
+            <p className="mb-0 mt-2 text-sm text-slate-600">
               Understand. Optimize. Validate. Save.
             </p>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <select
-                aria-label="Tokenizer encoding"
-                value={encoding}
-                onChange={(e) =>
-                  handleEncodingChange(e.target.value as TokenizerEncodingId)
-                }
-                className="rounded border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900"
-              >
-                <option value="claude">claude (est.)</option>
-                <option value="o200k_base">o200k_base (est.)</option>
-                <option value="cl100k_base">cl100k_base (est.)</option>
-              </select>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedTool(null);
-                  handlePayloadModeChange('definitions');
-                  handleRawJsonChange(SAMPLE_MCP_TOOLS_LIST);
-                }}
-                className="rounded px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Load Sample
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedTool(null);
-                  handlePayloadModeChange('runtime');
-                  handleRawJsonChange(SAMPLE_MCP_TOOL_CALL_RESULT);
-                }}
-                className="rounded px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-              >
-                Load Runtime Sample
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 md:ml-1 md:border-l md:border-slate-200 md:pl-3">
-              <LocalStatusPopover
-                status={workerStatus}
-                lastRunDurationMs={result?.durationMs ?? null}
-                lastRunWasFallback={result?.encoding === 'byte_estimator'}
-              />
-              <button
-                ref={aboutButtonRef}
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={isAboutOpen}
-                aria-controls="about-modal"
-                onClick={() => setIsAboutOpen(true)}
-                className="rounded border border-slate-300 px-2.5 py-1.5 text-sm text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-600"
-              >
-                About
-              </button>
-            </div>
-          </div>
         </header>
-
-        {isAboutOpen && (
-          <AboutModal onClose={closeAbout} returnFocusRef={aboutButtonRef} />
-        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
           {/* Left column: JSON editor + Minifier/Diff */}

@@ -473,3 +473,36 @@ h1 span { color: #475569; }
 .old-value { color: #be123c; background: #fff1f2; }
 .new-value { color: #15803d; background: #f0fdf4; }
 footer { color: #64748b; }
+
+.brand { font-size: 14px; }
+.eyebrow { font-size: 11px; }
+.intro-kicker .privacy-badge { font-size: 11px; }
+.intro-copy { font-size: 14px; }
+.button { font-size: 13px; }
+.button-small { font-size: 12px; }
+.editor-heading h2 { font-size: 14px; }
+.editor-heading > span { font-size: 10px; }
+.editor-card textarea { font-size: 12px; }
+.editor-status { font-size: 12px; }
+.metric-label { font-size: 12px; }
+.metric-card small { font-size: 11px; }
+.contributors-card li { font-size: 11px; }
+.redactor-bar strong { font-size: 13px; }
+.redactor-bar p { font-size: 11px; }
+.toggle-label { font-size: 12px; }
+.redaction-count { font-size: 12px; }
+.copy-message { font-size: 13px; }
+.filter-pill { font-size: 12px; }
+.filter-pill span { font-size: 11px; }
+.empty-state { font-size: 13px; }
+.change-badge { font-size: 11px; }
+.change-title-row strong { font-size: 13px; }
+.change-title-row code { font-size: 11px; }
+.value-comparison span { font-size: 11px; }
+footer { font-size: 11px; }
+
+@media (max-width: 620px) {
+  .brand { font-size: 12px; }
+  .privacy-badge { font-size: 10px; }
+  .metric-label { font-size: 11px; }
+}

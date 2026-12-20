@@ -26,3 +26,5 @@ npx wrangler deploy --config ./wrangler.jsonc
 ```
 
 The root Worker config publishes `./dist`. Do not configure Cloudflare to publish `apps/web/dist`; that directory contains only the landing page. After the build, verify `dist/mcp-debugger/index.html` exists before deploying.
+
+Test content

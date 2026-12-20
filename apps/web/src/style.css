@@ -21,3 +21,97 @@ main {
 a {
   color: #0369a1;
 }
+
+.home-shell {
+  max-width: 62rem;
+  padding-top: 6rem;
+}
+
+.home-eyebrow {
+  color: #64748b;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.home-shell h1 {
+  margin-bottom: 0.75rem;
+  font-size: clamp(2.5rem, 7vw, 4rem);
+  letter-spacing: -0.05em;
+}
+
+.home-intro {
+  max-width: 38rem;
+  color: #475569;
+  line-height: 1.7;
+}
+
+.tool-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  gap: 1rem;
+  margin-top: 2.5rem;
+}
+
+.tool-card {
+  display: flex;
+  min-height: 15rem;
+  flex-direction: column;
+  padding: 1.25rem;
+  border: 1px solid #dbe3ee;
+  border-radius: 0.9rem;
+  color: #0f172a;
+  background: #fff;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.05);
+  text-decoration: none;
+  transition: border-color 120ms ease, transform 120ms ease;
+}
+
+.tool-card:hover {
+  transform: translateY(-2px);
+  border-color: #94a3b8;
+}
+
+.tool-icon {
+  display: grid;
+  width: 2.3rem;
+  height: 2.3rem;
+  place-items: center;
+  margin-bottom: 1.5rem;
+  border-radius: 0.65rem;
+  color: #0369a1;
+  background: #e0f2fe;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.schema-icon {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.tool-title {
+  margin-bottom: 0.5rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.tool-description {
+  color: #64748b;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.tool-link {
+  display: flex;
+  justify-content: space-between;
+  margin-top: auto;
+  padding-top: 1.25rem;
+  color: #0369a1;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+
+@media (max-width: 520px) {
+  .home-shell { padding-top: 3.5rem; }
+}

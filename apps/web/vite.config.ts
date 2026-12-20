@@ -10,6 +10,11 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
       },
+      '/schema-diff': {
+        target: 'http://127.0.0.1:5175',
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
 });

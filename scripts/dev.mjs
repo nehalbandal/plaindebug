@@ -27,6 +27,17 @@ const servers = [
       '--bypass-lock',
     ],
   },
+  {
+    cwd: resolve(root, 'apps/schema-diff'),
+    args: [
+      '--host',
+      '127.0.0.1',
+      '--port',
+      '5175',
+      '--strictPort',
+      '--bypass-lock',
+    ],
+  },
 ];
 
 const children = [];

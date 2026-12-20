@@ -1,0 +1,53 @@
+# Schema Diff & Redactor
+
+A client-only JSON-RPC / MCP tool-schema comparison utility. Paste an older payload and a candidate payload to inspect semantic changes, estimate payload weight, and copy redacted JSON for sharing.
+
+## Features
+
+- Compare single JSON Schema objects, MCP `tools/list` arrays, JSON-RPC envelopes, and arbitrary JSON payloads.
+- Classify removed tools/properties, newly required fields, narrowed types, and removed enum values as breaking; classify optional additions, expanded types, and added enum values as additive.
+- Surface description edits and other non-schema key changes as metadata.
+- Estimate token weight locally using a deterministic serialized-character-count divided by four heuristic. The estimate is for comparison only, not a provider tokenizer count.
+- Find the three largest positive string or value-size contributors to the candidate payload.
+- Copy a Markdown change summary or either side as redacted JSON.
+- Load a sample showing a renamed field, new required parameters, a widened type, an added enum value, and longer descriptions.
+
+## Privacy and redaction
+
+The app parses and compares payloads in the browser. It has no application backend, telemetry, external font, CDN, or network API requests, and it does not persist editor contents. The deployed route has a strict Content Security Policy with `connect-src 'none'`.
+
+The redactor always masks bearer credentials, common `sk-...`, GitHub `ghp_...`, and AWS `AKIA...` key patterns, plus values under keys containing `password`, `passwd`, `secret`, `token`, `authorization`, or `apikey`. The optional PII setting also masks email addresses, IPv4 addresses, and UUIDs. Redaction happens on copies; the editor text itself is unchanged. Check the displayed redaction count and review copied output before sharing.
+
+## Development
+
+From the monorepo root:
+
+```bash
+npm install
+npm run dev:schema-diff
+```
+
+Open [http://localhost:5175/schema-diff/](http://localhost:5175/schema-diff/). The Vite server uses port `5175` with `strictPort` enabled. To run it through the landing page’s `/schema-diff/` proxy alongside the other apps, use `npm run dev` and open [http://localhost:5173](http://localhost:5173).
+
+## Tests and build
+
+Run the focused semantic-diff and redactor tests:
+
+```bash
+npm --workspace=apps/schema-diff test
+```
+
+The Node test runner uses built-in TypeScript stripping and requires Node.js 22.6 or newer. Type-check and build just this app with:
+
+```bash
+npm --workspace=apps/schema-diff run typecheck
+npm --workspace=apps/schema-diff run build
+```
+
+To include the app in the combined Cloudflare Worker assets, run `npm run build:all` from the monorepo root. The app is assembled into `dist/schema-diff/` and deployed at `/schema-diff/` by the root Wrangler configuration.
+
+## Known limitations
+
+- Token counts are a lightweight size heuristic and can differ significantly from model-specific tokenization.
+- Generic arrays are compared by index. MCP `tools` arrays are matched by tool name.
+- Schema compatibility is inferred from common JSON Schema fields; custom schema keywords may be reported as metadata rather than interpreted semantically.

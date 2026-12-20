@@ -2,7 +2,7 @@
 
 Agent DevTools is a zero-upload umbrella for local-first tools that help developers inspect and improve AI-agent workflows. It is a separate project from [aiworkbench.dev](https://aiworkbench.dev).
 
-The existing MCP Payload Debugger lives in [`apps/mcp-debugger`](./apps/mcp-debugger). The `apps/web` workspace is a lightweight landing page for the umbrella.
+The MCP Payload Debugger and Schema Diff & Redactor live in [`apps/mcp-debugger`](./apps/mcp-debugger) and [`apps/schema-diff`](./apps/schema-diff). The `apps/web` workspace is the landing page for the umbrella.
 
 ## Local Development and Deployment
 
@@ -13,7 +13,7 @@ npm install
 npm run dev
 ```
 
-This starts the landing page and debugger together; open the landing page at `http://localhost:5173` and the debugger link at `/mcp-debugger/`. To build both apps into the root Worker’s static-assets directory, run:
+This starts the landing page, debugger, and schema diff together; open `http://localhost:5173`. The apps are available at `/mcp-debugger/` and `/schema-diff/`. To build all apps into the root Worker’s static-assets directory, run:
 
 ```bash
 npm run build:all

@@ -15,6 +15,11 @@ export default defineConfig({
         changeOrigin: true,
         ws: true,
       },
+      '/context-budget': {
+        target: 'http://127.0.0.1:5176',
+        changeOrigin: true,
+        ws: true,
+      },
     },
   },
 });

@@ -90,6 +90,11 @@ a {
   background: #ede9fe;
 }
 
+.budget-icon {
+  color: #047857;
+  background: #d1fae5;
+}
+
 .tool-title {
   margin-bottom: 0.5rem;
   font-size: 1.05rem;

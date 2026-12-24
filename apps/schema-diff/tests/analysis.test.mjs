@@ -93,6 +93,14 @@ test('redacts credentials, custom sensitive keys, and optional PII without mutat
   assert.equal(noPii.value.email, 'person@example.com');
 });
 
+test('redacts credential and PII patterns from Markdown report text', () => {
+  const markdown = 'Tool added: sk-1234567890abcdef; owner dev@example.com';
+  const result = redactJson(markdown, { includePii: true });
+
+  assert.equal(result.value, 'Tool added: [REDACTED]; owner [REDACTED]');
+  assert.equal(result.count, 2);
+});
+
 test('built-in candidate sample demonstrates local PII redaction', () => {
   assert.ok(redactJson(candidateSample).count >= 1);
 });

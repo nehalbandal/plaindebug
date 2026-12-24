@@ -1,19 +1,14 @@
 import { useMemo, useState } from 'react';
 import { computeLineDiff, minifyJsonFormattingOnly } from '../utils/jsonDiff';
-import type { AnalysisResult } from '../types/payload';
 
 interface MinifierDiffProps {
   rawJson: string;
   onApplyMinified: (minified: string) => void;
-  verifiedOuterWhitespaceDelta?: number;
-  tokenizerEncoding?: AnalysisResult['encoding'];
 }
 
 export function MinifierDiff({
   rawJson,
   onApplyMinified,
-  verifiedOuterWhitespaceDelta,
-  tokenizerEncoding,
 }: MinifierDiffProps) {
   const [copied, setCopied] = useState(false);
   const [showDiff, setShowDiff] = useState(false);
@@ -53,16 +48,6 @@ export function MinifierDiff({
           <p className="text-xs text-slate-500">
             {bytesSaved > 0 ? `${bytesSaved} bytes removable` : 'No outer bytes removable'}
           </p>
-          {typeof verifiedOuterWhitespaceDelta === 'number' && (
-            <p className="text-xs text-slate-500">
-              −{verifiedOuterWhitespaceDelta.toLocaleString()} tok{' '}
-              {tokenizerEncoding === 'byte_estimator'
-                ? 'estimated by byte estimator'
-                : 'measured by active tokenizer'}
-              ; outer JSON only. Embedded{' '}
-              <code className="text-slate-400">content[].text</code> stays unchanged.
-            </p>
-          )}
         </div>
         <div className="flex items-center gap-2">
           <button

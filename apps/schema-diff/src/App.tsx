@@ -3,7 +3,6 @@ import {
   diffJson,
   estimateTokens,
   redactJson,
-  topGrowthContributors,
   type ChangeCategory,
   type DiffChange,
   type JsonValue,
@@ -75,21 +74,21 @@ export default function App() {
   const [copyMessage, setCopyMessage] = useState('');
   const baseline = useMemo(() => parseInput(baselineText), [baselineText]);
   const candidate = useMemo(() => parseInput(candidateText), [candidateText]);
-  const changes = baseline.value !== undefined && candidate.value !== undefined
+  const changes = (baseline.value !== undefined && candidate.value !== undefined
     ? diffJson(baseline.value, candidate.value)
-    : [];
+    : []).sort((left, right) => {
+      const priority: Record<ChangeCategory, number> = {
+        breaking: 0,
+        additive: 1,
+        metadata: 2,
+      };
+      return priority[left.category] - priority[right.category];
+    });
   const visibleChanges = filter === 'all'
     ? changes
     : changes.filter((change) => change.category === filter);
   const oldTokens = baseline.value === undefined ? undefined : estimateTokens(baseline.value);
   const newTokens = candidate.value === undefined ? undefined : estimateTokens(candidate.value);
-  const tokenDelta = oldTokens === undefined || newTokens === undefined ? undefined : newTokens - oldTokens;
-  const tokenPercent = oldTokens && tokenDelta !== undefined
-    ? Math.round((tokenDelta / oldTokens) * 100)
-    : undefined;
-  const growth = baseline.value !== undefined && candidate.value !== undefined
-    ? topGrowthContributors(baseline.value, candidate.value)
-    : [];
   const redactedBaseline = baseline.value === undefined
     ? undefined
     : redactJson(baseline.value, { includePii });
@@ -124,6 +123,8 @@ export default function App() {
     additive: changes.filter((change) => change.category === 'additive').length,
     metadata: changes.filter((change) => change.category === 'metadata').length,
   };
+  const canCompare = baseline.value !== undefined && candidate.value !== undefined;
+  const othersCount = counts.additive + counts.metadata;
 
   return (
     <main className="app-shell">
@@ -139,15 +140,12 @@ export default function App() {
 
       <section className="intro">
         <div>
-          <div className="intro-kicker">
-            <p className="eyebrow">MCP CONTRACT INSPECTOR</p>
-            <span className="privacy-badge"><span />Local-only · Zero uploads · CSP strict</span>
-          </div>
+          <p className="eyebrow">MCP CONTRACT INSPECTOR</p>
           <h1>Schema Diff <span>&amp; Redactor</span></h1>
           <p className="intro-copy">
             Compare tool contracts, catch breaking changes, and safely share redacted JSON.
-            Everything stays in this tab.
           </p>
+          <p className="trust-line">Runs in this tab. Nothing is uploaded. Verify in DevTools → Network.</p>
         </div>
         <div className="intro-actions">
           <button className="button button-muted" onClick={() => {
@@ -165,46 +163,53 @@ export default function App() {
       <section className="editor-grid" aria-label="JSON inputs">
         <Editor
           title="Baseline / Old"
-          label="Paste the original schema or JSON-RPC payload"
+          label="Paste the OLD tools/list response"
+          placeholder="Paste the OLD tools/list response"
           value={baselineText}
           error={baseline.error}
           onChange={setBaselineText}
         />
         <Editor
           title="Candidate / New"
-          label="Paste the updated schema or JSON-RPC payload"
+          label="Paste the NEW tools/list response"
+          placeholder="Paste the NEW tools/list response"
           value={candidateText}
           error={candidate.error}
           onChange={setCandidateText}
         />
       </section>
 
-      <section className="metrics-grid" aria-label="Token estimate">
-        <Metric label="Baseline estimate" value={oldTokens === undefined ? '—' : `${oldTokens} tokens`} />
-        <Metric label="Candidate estimate" value={newTokens === undefined ? '—' : `${newTokens} tokens`} />
-        <div className="metric-card delta-card">
-          <span className="metric-label">Token weight delta</span>
-          <strong className={tokenDelta !== undefined && tokenDelta > 0 ? 'delta-up' : ''}>
-            {tokenDelta === undefined
-              ? '—'
-              : `${tokenDelta >= 0 ? '+' : ''}${tokenDelta} tokens${tokenPercent === undefined ? '' : ` / ${tokenPercent >= 0 ? '+' : ''}${tokenPercent}%`}`}
-          </strong>
-          <small>Deterministic estimate · serialized characters ÷ 4</small>
-        </div>
-        <div className="metric-card contributors-card">
-          <span className="metric-label">Largest growth contributors</span>
-          {growth.length
-            ? <ol>{growth.map((item) => <li key={item.path}><code>{item.path}</code><b>+{item.tokens}</b></li>)}</ol>
-            : <small>No token growth detected.</small>}
-        </div>
+      <section className="verdict-bar" aria-live="polite">
+        <p>
+          {canCompare
+            ? <><strong>{counts.breaking} breaking {counts.breaking === 1 ? 'change' : 'changes'}</strong> · {othersCount} others</>
+            : 'Fix the JSON errors above to see the verdict.'}
+        </p>
+        <button
+          className="button button-primary"
+          disabled={!canCompare}
+          onClick={() => {
+            const markdown = summarizeMarkdown(changes, oldTokens, newTokens, redactionCount);
+            const redactedSummary = redactJson(markdown, { includePii }).value;
+            if (typeof redactedSummary !== 'string') {
+              setCopyMessage('Could not redact Markdown summary.');
+              return;
+            }
+            const safeMarkdown = redactedSummary;
+            void copyText(safeMarkdown, 'Markdown summary copied with sensitive patterns redacted.');
+          }}
+        >
+          Copy Markdown summary
+        </button>
       </section>
+      {copyMessage && <p className="copy-message" role="status">{copyMessage}</p>}
 
       <section className="redactor-bar" aria-label="Local redaction">
         <div>
           <span className="redactor-icon" aria-hidden="true">✦</span>
           <div>
             <strong>Local redactor</strong>
-            <p>API keys, bearer credentials, and sensitive key names are always masked.</p>
+            <p>Pattern-based scan for credentials and sensitive field names; review before sharing.</p>
             <a className="redactor-learn" href="/learn/payload-redaction/">Learn about payload redaction →</a>
           </div>
         </div>
@@ -216,7 +221,9 @@ export default function App() {
           />
           Also redact email, IPv4 &amp; UUID
         </label>
-        <span className="redaction-count">{redactionCount} redactions found</span>
+        <span className="redaction-count">
+          {redactionCount} {redactionCount === 1 ? 'redaction' : 'redactions'} found
+        </span>
         <div className="redactor-buttons">
           <button className="button button-small" onClick={() => copyRedacted(baseline.value, 'Baseline')}>
             Copy redacted old
@@ -227,23 +234,12 @@ export default function App() {
         </div>
       </section>
 
-      {copyMessage && <p className="copy-message" role="status">{copyMessage}</p>}
-
       <section className="diff-panel">
         <div className="diff-heading">
           <div>
             <p className="eyebrow">SEMANTIC ANALYSIS</p>
             <h2>Changes <span className="change-total">{changes.length}</span></h2>
           </div>
-          <button
-            className="button button-primary"
-            onClick={() => void copyText(
-              summarizeMarkdown(changes, oldTokens, newTokens, redactionCount),
-              'Markdown summary copied.',
-            )}
-          >
-            Copy Markdown summary
-          </button>
         </div>
         <nav className="filter-pills" aria-label="Filter changes">
           {filters.map((item) => (
@@ -268,7 +264,7 @@ export default function App() {
       </section>
 
       <footer>
-        No network requests are made by this tool. Review redacted counts before sharing exports.
+        Review redaction counts before sharing exported JSON.
       </footer>
     </main>
   );
@@ -277,12 +273,14 @@ export default function App() {
 function Editor({
   title,
   label,
+  placeholder,
   value,
   error,
   onChange,
 }: {
   title: string;
   label: string;
+  placeholder: string;
   value: string;
   error?: string;
   onChange: (value: string) => void;
@@ -291,13 +289,19 @@ function Editor({
     <div className={`editor-card ${error ? 'has-error' : ''}`}>
       <div className="editor-heading">
         <div><span className="editor-dot" /><h2>{title}</h2></div>
-        <span>JSON</span>
+        <div className="editor-controls">
+          <span>JSON</span>
+          <button type="button" className="editor-clear" onClick={() => onChange('')}>
+            Clear
+          </button>
+        </div>
       </div>
       <label className="visually-hidden" htmlFor={title.startsWith('Baseline') ? 'baseline-json' : 'candidate-json'}>{label}</label>
       <textarea
         id={title.startsWith('Baseline') ? 'baseline-json' : 'candidate-json'}
         spellCheck={false}
         value={value}
+        placeholder={placeholder}
         onChange={(event) => onChange(event.target.value)}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? `${title.startsWith('Baseline') ? 'baseline' : 'candidate'}-error` : undefined}
@@ -307,16 +311,6 @@ function Editor({
           ? <span id={`${title.startsWith('Baseline') ? 'baseline' : 'candidate'}-error`}>⚠ {error}</span>
           : <span>Valid JSON · Parsed locally</span>}
       </div>
-    </div>
-  );
-}
-
-function Metric({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="metric-card">
-      <span className="metric-label">{label}</span>
-      <strong>{value}</strong>
-      <small>Approximate, deterministic</small>
     </div>
   );
 }

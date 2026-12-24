@@ -85,6 +85,11 @@ a {
   margin-bottom: 0.5rem;
   font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1.45;
+}
+
+.tool-title code {
+  font-size: 0.9em;
 }
 
 .tool-description {

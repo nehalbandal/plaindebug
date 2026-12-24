@@ -20,30 +20,6 @@ function getMaxDepth(value: unknown, depth = 0): number {
   return Math.max(...children.map((child) => getMaxDepth(child, depth + 1)));
 }
 
-function countMissingPropertyDescriptions(schema: unknown): number {
-  if (!schema || typeof schema !== 'object') return 0;
-  const obj = schema as Record<string, unknown>;
-  let missing = 0;
-
-  if (obj.properties && typeof obj.properties === 'object') {
-    for (const prop of Object.values(obj.properties as Record<string, unknown>)) {
-      if (prop && typeof prop === 'object') {
-        const p = prop as Record<string, unknown>;
-        if (typeof p.description !== 'string' || p.description.trim().length === 0) {
-          missing += 1;
-        }
-        missing += countMissingPropertyDescriptions(p);
-      }
-    }
-  }
-
-  if (obj.items) {
-    missing += countMissingPropertyDescriptions(obj.items);
-  }
-
-  return missing;
-}
-
 export function runDeterministicLintRules(input: LintInput): LintFinding[] {
   const findings: LintFinding[] = [];
   const attributionByName = new Map(input.attributions.map((t) => [t.name, t]));
@@ -121,19 +97,6 @@ export function runDeterministicLintRules(input: LintInput): LintFinding[] {
         path: `${tool.name}.inputSchema`,
         message: `Schema nesting depth is ${depth} (> ${MAX_SCHEMA_DEPTH}). Flatten if possible.`,
         estimatedTokenImpact: Math.round(attr.schemaTokens * 0.15),
-      });
-    }
-
-    const missingDescCount = countMissingPropertyDescriptions(tool.schemaValue);
-    if (missingDescCount >= 4) {
-      findings.push({
-        id: `undoc-props-${tool.name}`,
-        rule: 'schema.undocumented-properties',
-        severity: 'info',
-        toolName: tool.name,
-        path: `${tool.name}.inputSchema.properties`,
-        message: `${missingDescCount} nested properties lack descriptions (good for brevity, verify model accuracy).`,
-        estimatedTokenImpact: 0,
       });
     }
   }

@@ -43,6 +43,7 @@ button { cursor: pointer; }
   justify-content: space-between;
   border-bottom: 1px solid rgb(139 157 185 / 0.13);
 }
+.header-learn-link { text-decoration: none; }
 
 .brand {
   display: inline-flex;
@@ -268,6 +269,8 @@ h1 span { color: #8ea1bc; font-weight: 480; }
 }
 .redactor-bar strong { color: #e3dcff; font-size: 11px; }
 .redactor-bar p { margin: 3px 0 0; color: #9291aa; font-size: 9px; }
+.redactor-learn { display: inline-block; margin-top: 3px; color: #c7b5ff; font-size: 9px; text-decoration: none; }
+.redactor-learn:hover { text-decoration: underline; }
 .toggle-label { display: inline-flex; align-items: center; gap: 7px; color: #b7c0d0; font-size: 10px; white-space: nowrap; }
 .toggle-label input { accent-color: #9880e5; }
 .redaction-count { margin-left: auto; color: #b5a4f5; font-size: 10px; white-space: nowrap; }
@@ -452,6 +455,7 @@ h1 span { color: #475569; }
 .redactor-icon { color: #6d28d9; background: #ede9fe; }
 .redactor-bar strong { color: #4c1d95; }
 .redactor-bar p { color: #64748b; }
+.redactor-learn { color: #6d28d9; }
 .toggle-label { color: #334155; }
 .redactor-count { color: #6d28d9; }
 .redaction-count { color: #6d28d9; }

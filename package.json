@@ -8,8 +8,7 @@
     "dev": "node scripts/dev.mjs",
     "dev:debugger": "npm --workspace=apps/mcp-debugger run dev",
     "dev:schema-diff": "npm --workspace=apps/schema-diff run dev",
-    "dev:context-budget": "npm --workspace=apps/context-budget run dev",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "build:all": "npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-debugger && npm run build --workspace=apps/schema-diff && npm run build --workspace=apps/context-budget && node scripts/assemble-worker-assets.mjs"
+    "build:all": "npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-debugger && npm run build --workspace=apps/schema-diff && node scripts/assemble-worker-assets.mjs"
   }
 }

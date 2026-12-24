@@ -13,22 +13,6 @@ export interface LintFinding {
   estimatedTokenImpact: number;
 }
 
-export type FixEffortTier = 'zero_risk' | 'schema_pr' | 'contract_change';
-
-export interface ActionableFixSpec {
-  id: string;
-  title: string;
-  summary: string;
-  target: string;
-  effortTier: FixEffortTier;
-  effortLabel: string;
-  confidence: 'high' | 'medium' | 'low';
-  confidenceLabel: string;
-  estimatedTokensSaved: number;
-  monthlySavingsUsd: number;
-  specText: string;
-}
-
 export interface FieldBreakdown {
   path: string;
   tokens: number;
@@ -122,27 +106,4 @@ export interface WorkerResponse {
   ok: boolean;
   error?: string;
   result?: AnalysisResult;
-}
-
-export interface PricingPreset {
-  id: string;
-  label: string;
-  uncachedPerMillion: number; // e.g., 15
-  cacheWritePerMillion: number; // e.g., 18.75
-  cacheReadPerMillion: number;  // e.g., 1.5
-  cacheHitRatio: number;        // e.g., 0.85 (85%)
-}
-
-export interface DualCostEstimate {
-  monthlyRequests: number;
-  totalMonthlyTokens: number;
-  cacheHitRatio: number;
-  noCacheMonthlyUsd: number;
-  cachedMonthlyUsd: number;
-  cachedReadMonthlyUsd: number;
-  cachedWriteMonthlyUsd: number;
-  effectiveCachedPerMillion: number;
-  cacheSavingsUsd: number;
-  cacheSavingsPct: number;
-  formulaSummary: string;
 }

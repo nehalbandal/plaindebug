@@ -48,9 +48,12 @@ a {
 
 .tool-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  width: min(100%, 54rem);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1rem;
   margin-top: 2.5rem;
+  margin-right: auto;
+  margin-left: auto;
 }
 
 .tool-card {
@@ -64,35 +67,18 @@ a {
   background: #fff;
   box-shadow: 0 8px 24px rgb(15 23 42 / 0.05);
   text-decoration: none;
-  transition: border-color 120ms ease, transform 120ms ease;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
 }
 
 .tool-card:hover {
   transform: translateY(-2px);
   border-color: #94a3b8;
+  box-shadow: 0 14px 30px rgb(15 23 42 / 0.1);
 }
 
-.tool-icon {
-  display: grid;
-  width: 2.3rem;
-  height: 2.3rem;
-  place-items: center;
-  margin-bottom: 1.5rem;
-  border-radius: 0.65rem;
-  color: #0369a1;
-  background: #e0f2fe;
-  font-size: 0.75rem;
-  font-weight: 700;
-}
-
-.schema-icon {
-  color: #6d28d9;
-  background: #ede9fe;
-}
-
-.budget-icon {
-  color: #047857;
-  background: #d1fae5;
+.tool-card:focus-visible {
+  outline: 2px solid #0284c7;
+  outline-offset: 3px;
 }
 
 .tool-title {
@@ -107,16 +93,27 @@ a {
   line-height: 1.55;
 }
 
+.tool-card-actions {
+  margin-top: auto;
+  padding-top: 1.25rem;
+}
+
 .tool-link {
   display: flex;
   justify-content: space-between;
-  margin-top: auto;
-  padding-top: 1.25rem;
+  width: 100%;
   color: #0369a1;
   font-size: 0.85rem;
   font-weight: 650;
+  text-decoration: none;
+}
+
+.tool-link:hover {
+  color: #075985;
+  text-decoration: none;
 }
 
 @media (max-width: 520px) {
   .home-shell { padding-top: 3.5rem; }
+  .tool-grid { grid-template-columns: minmax(0, 1fr); }
 }

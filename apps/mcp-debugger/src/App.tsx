@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TokenizerWorker from './workers/tokenizer.worker?worker';
-import { redactJson } from '@agent-devtools/core';
+import { redactJson } from '@plaindebug/core';
 import {
   SAMPLE_MCP_TOOL_CALL_RESULT,
   SAMPLE_MCP_TOOLS_LIST,
@@ -167,14 +167,14 @@ export function App() {
           <div className="flex min-h-[68px] items-center justify-between gap-4 border-b border-slate-200">
             <a
               href="/"
-              aria-label="Agent DevTools home"
+              aria-label="PlainDebug home"
               className="inline-flex items-center gap-[11px] text-[13px] font-semibold text-slate-900 no-underline"
             >
               <span className="grid size-[30px] shrink-0 place-items-center rounded-[9px] border border-slate-300 bg-white font-mono text-xs text-sky-700">
                 {'{ }'}
               </span>
               <span>
-                Agent DevTools <span className="px-1 text-slate-400">/</span> MCP Payload Inspector
+                PlainDebug <span className="px-1 text-slate-400">/</span> MCP Payload Inspector
               </span>
             </a>
             <a

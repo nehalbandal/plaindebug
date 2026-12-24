@@ -1,5 +1,5 @@
 {
-  "name": "@agent-devtools/schema-diff",
+  "name": "@plaindebug/schema-diff",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -10,7 +10,7 @@
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
   "dependencies": {
-    "@agent-devtools/core": "*",
+    "@plaindebug/core": "*",
     "@vitejs/plugin-react": "^6.3.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

@@ -8,7 +8,7 @@ import {
   formatMarkdownSummary,
   redactJson,
   type JsonValue,
-} from '@agent-devtools/core';
+} from '@plaindebug/core';
 
 const usage = `Usage: agent-devtools-diff [options] <baseline.json|-> <candidate.json|->
 

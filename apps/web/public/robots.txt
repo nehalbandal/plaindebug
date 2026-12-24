@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://agent-devtools.nihalbandal9.workers.dev/sitemap.xml
+Sitemap: https://plaindebug.com/sitemap.xml

@@ -17,11 +17,6 @@ export type DiffChange = {
   after?: JsonValue;
 };
 
-export type GrowthContributor = {
-  path: string;
-  tokens: number;
-};
-
 const isRecord = (value: JsonValue | undefined): value is {
   [key: string]: JsonValue;
 } => value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -252,49 +247,6 @@ export function diffJson(oldValue: JsonValue, newValue: JsonValue): DiffChange[]
 export function estimateTokens(value: JsonValue): number {
   const serialized = JSON.stringify(value);
   return Math.ceil(serialized.length / 4);
-}
-
-function collectGrowth(
-  oldValue: JsonValue | undefined,
-  newValue: JsonValue | undefined,
-  path: string[],
-  output: GrowthContributor[],
-) {
-  if (stableString(oldValue) === stableString(newValue)) return;
-  if (typeof oldValue === 'string' || typeof newValue === 'string') {
-    const oldTokens = typeof oldValue === 'string' ? Math.ceil(oldValue.length / 4) : 0;
-    const newTokens = typeof newValue === 'string' ? Math.ceil(newValue.length / 4) : 0;
-    if (newTokens > oldTokens) {
-      output.push({ path: displayPath(path), tokens: newTokens - oldTokens });
-    }
-    return;
-  }
-  if (isRecord(oldValue) && isRecord(newValue)) {
-    const keys = new Set([...Object.keys(oldValue), ...Object.keys(newValue)]);
-    for (const key of keys) {
-      collectGrowth(oldValue[key], newValue[key], [...path, key], output);
-    }
-    return;
-  }
-  if (Array.isArray(oldValue) && Array.isArray(newValue)) {
-    const count = Math.max(oldValue.length, newValue.length);
-    for (let index = 0; index < count; index += 1) {
-      collectGrowth(oldValue[index], newValue[index], [...path, `[${index}]`], output);
-    }
-    return;
-  }
-  const before = oldValue === undefined ? 0 : estimateTokens(oldValue);
-  const after = newValue === undefined ? 0 : estimateTokens(newValue);
-  if (after > before) output.push({ path: displayPath(path), tokens: after - before });
-}
-
-export function topGrowthContributors(
-  oldValue: JsonValue,
-  newValue: JsonValue,
-): GrowthContributor[] {
-  const growth: GrowthContributor[] = [];
-  collectGrowth(oldValue, newValue, [], growth);
-  return growth.sort((a, b) => b.tokens - a.tokens).slice(0, 3);
 }
 
 export type RedactionOptions = { includePii: boolean };

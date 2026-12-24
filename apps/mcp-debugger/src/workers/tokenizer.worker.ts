@@ -708,31 +708,6 @@ function measureNestingDepth(value: unknown, depth = 0): number {
   );
 }
 
-function countUndocumentedNestedProps(
-  schema: unknown,
-  insideProperties = false
-): number {
-  if (!isPlainObject(schema)) return 0;
-  let missing = 0;
-
-  if (insideProperties && !('description' in schema)) {
-    missing += 1;
-  }
-
-  const props = schema.properties;
-  if (isPlainObject(props)) {
-    for (const propSchema of Object.values(props)) {
-      missing += countUndocumentedNestedProps(propSchema, true);
-    }
-  }
-
-  if (isPlainObject(schema.items)) {
-    missing += countUndocumentedNestedProps(schema.items, insideProperties);
-  }
-
-  return missing;
-}
-
 function buildLintFindings(
   attributions: ToolAttribution[],
   tools: NormalizedTool[],
@@ -785,18 +760,6 @@ function buildLintFindings(
         toolName: attr.name,
         message: `Schema nesting depth is ${depth} (> 4). Flatten if possible.`,
         estimatedTokenImpact: Math.round(impact * 0.15),
-      });
-    }
-
-    const undocumented = countUndocumentedNestedProps(tool?.schemaValue);
-    if (undocumented >= 3) {
-      findings.push({
-        id: `undoc-${attr.name}-${idx}`,
-        severity: 'info',
-        rule: 'schema.undocumented-properties',
-        toolName: attr.name,
-        message: `${undocumented} nested properties lack descriptions (good for brevity, verify model accuracy).`,
-        estimatedTokenImpact: 0,
       });
     }
   });

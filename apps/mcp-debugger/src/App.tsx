@@ -5,14 +5,14 @@ import {
   SAMPLE_MCP_TOOLS_LIST,
 } from './data/sampleMcpPayload';
 import { MinifierDiff } from './components/MinifierDiff';
+import { buildFixPrompt } from './utils/fixPrompt';
 import { formatJsonErrorHint } from './utils/jsonErrorHint';
+import { redactPayload } from './utils/redactPayload';
 import { validateMcpPayload } from './utils/validateMcpPayload';
 
 import type {
   AnalysisResult,
   PayloadMode,
-  TokenizerEncodingId,
-  WorkerInitializationStatus,
   WorkerMessage,
 } from './types/payload';
 
@@ -24,18 +24,22 @@ function formatBytes(bytes: number): string {
 export function App() {
   const [rawJson, setRawJson] = useState(SAMPLE_MCP_TOOLS_LIST);
   const [payloadMode, setPayloadMode] = useState<PayloadMode>('auto');
-  const [encoding, setEncoding] = useState<TokenizerEncodingId>('claude');
-  const [workerStatus, setWorkerStatus] =
-    useState<WorkerInitializationStatus>({
-      status: 'initializing',
-      encoding: 'claude',
-      initMessage: 'Waiting for initial worker response.',
-      lastInitAt: null,
-    });
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [isEncodingUpdating, setIsEncodingUpdating] = useState(false);
+  const [showRedactedPreview, setShowRedactedPreview] = useState(false);
+  const [redactorMessage, setRedactorMessage] = useState('');
+  const [promptCopyMessage, setPromptCopyMessage] = useState('');
   const validation = useMemo(() => validateMcpPayload(rawJson), [rawJson]);
+  const redactionScan = useMemo(() => {
+    try {
+      return redactPayload(JSON.parse(rawJson));
+    } catch (parseError) {
+      if (parseError instanceof SyntaxError) return null;
+      throw parseError;
+    }
+  }, [rawJson]);
+  const detectedPatterns = Object.entries(redactionScan?.counts ?? {});
+  const redactionCount = detectedPatterns.reduce((total, [, count]) => total + count, 0);
   const errorHint =
     validation.outerError ??
     (error ? formatJsonErrorHint(error, rawJson) : null);
@@ -44,30 +48,18 @@ export function App() {
     : error;
 
   const workerRef = useRef<Worker | null>(null);
-  const encodingRef = useRef<TokenizerEncodingId>('claude');
   const requestIdRef = useRef(0);
 
   const handleRawJsonChange = (nextRawJson: string) => {
     setRawJson(nextRawJson);
+    setShowRedactedPreview(false);
+    setRedactorMessage('');
+    setPromptCopyMessage('');
   };
 
   const handlePayloadModeChange = (nextMode: PayloadMode) => {
     setPayloadMode(nextMode);
-  };
-
-  const handleEncodingChange = (nextEncoding: TokenizerEncodingId) => {
-    requestIdRef.current += 1;
-    setIsEncodingUpdating(
-      workerRef.current !== null && workerStatus.status !== 'error'
-    );
-    encodingRef.current = nextEncoding;
-    setWorkerStatus({
-      status: 'initializing',
-      encoding: nextEncoding,
-      initMessage: `Initializing ${nextEncoding} encoder.`,
-      lastInitAt: null,
-    });
-    setEncoding(nextEncoding);
+    setPromptCopyMessage('');
   };
 
   // Spin up the background Web Worker once when the page loads
@@ -80,12 +72,6 @@ export function App() {
         workerError instanceof Error
           ? workerError.message
           : 'Unable to start the Web Worker.';
-      setWorkerStatus({
-        status: 'error',
-        encoding: encodingRef.current,
-        initMessage: message,
-        lastInitAt: new Date().toISOString(),
-      });
       setError(message);
       return;
     }
@@ -95,9 +81,6 @@ export function App() {
     worker.onmessage = (event: MessageEvent<WorkerMessage>) => {
       const msg = event.data;
       if ('type' in msg && msg.type === 'worker-status') {
-        if (msg.status.encoding === encodingRef.current) {
-          setWorkerStatus(msg.status);
-        }
         return;
       }
 
@@ -107,36 +90,20 @@ export function App() {
       if (msg.ok && msg.result) {
         setError(null);
         setResult(msg.result);
-        setIsEncodingUpdating(false);
       } else {
         setResult(null);
         setError(msg.error ?? 'Failed to analyze JSON');
-        setIsEncodingUpdating(false);
       }
     };
 
     worker.onerror = (event) => {
       const message = event.message || 'The Web Worker encountered an error.';
-      setWorkerStatus({
-        status: 'error',
-        encoding: encodingRef.current,
-        initMessage: message,
-        lastInitAt: new Date().toISOString(),
-      });
       setError(message);
-      setIsEncodingUpdating(false);
     };
 
     worker.onmessageerror = () => {
       const message = 'The Web Worker response could not be read.';
-      setWorkerStatus({
-        status: 'error',
-        encoding: encodingRef.current,
-        initMessage: message,
-        lastInitAt: new Date().toISOString(),
-      });
       setError(message);
-      setIsEncodingUpdating(false);
     };
 
     return () => {
@@ -155,17 +122,43 @@ export function App() {
     const timer = window.setTimeout(() => {
       const id = ++requestIdRef.current;
       setError(null);
-      workerRef.current?.postMessage({ id, rawJson, encoding, payloadMode });
+      workerRef.current?.postMessage({ id, rawJson, encoding: 'claude', payloadMode });
     }, 150);
 
     return () => window.clearTimeout(timer);
-  }, [rawJson, encoding, payloadMode, validation]);
+  }, [rawJson, payloadMode, validation]);
+
+  const copyRedacted = async () => {
+    if (!redactionScan) {
+      setRedactorMessage('Enter valid JSON before copying a redacted payload.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(redactionScan.value, null, 2));
+      setRedactorMessage(`Copied redacted JSON · ${redactionCount} ${redactionCount === 1 ? 'redaction' : 'redactions'}.`);
+    } catch (copyError) {
+      setRedactorMessage(
+        `Copy failed: ${copyError instanceof Error ? copyError.message : 'clipboard access was denied.'}`,
+      );
+    }
+  };
 
   const displayResult = validation.outerError ? null : result;
   const visibleFindings =
     displayResult?.lintFindings.filter(
       (finding) => finding.rule !== 'formatting.whitespace-bloat'
     ) ?? [];
+  const copyFixPrompt = async () => {
+    if (visibleFindings.length === 0) return;
+    try {
+      await navigator.clipboard.writeText(buildFixPrompt(visibleFindings));
+      setPromptCopyMessage('Copied!');
+    } catch (copyError) {
+      setPromptCopyMessage(
+        `Copy failed: ${copyError instanceof Error ? copyError.message : 'clipboard access was denied.'}`,
+      );
+    }
+  };
 
   return (
     <main className="min-h-screen bg-slate-50 font-sans text-slate-900">
@@ -188,7 +181,7 @@ export function App() {
               href="/learn/schema-inspection/"
               className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-600 no-underline hover:bg-slate-100 hover:text-slate-900"
             >
-              Learn
+              What should I check?
             </a>
           </div>
 
@@ -197,10 +190,6 @@ export function App() {
               <p className="m-0 text-[11px] font-bold tracking-[0.14em] text-slate-500">
                 MCP SCHEMA &amp; PAYLOAD INSPECTOR
               </p>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-green-200 bg-green-50 px-2 py-1 text-[11px] text-green-800">
-                <span className="size-1.5 rounded-full bg-green-500" aria-hidden="true" />
-                Local-only · Zero uploads · CSP strict
-              </span>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-5">
@@ -208,30 +197,6 @@ export function App() {
                 MCP Payload Inspector
               </h1>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="sr-only" role="status" aria-live="polite">
-                  Local tokenizer worker {workerStatus.status}
-                  {workerStatus.status === 'error' ? `: ${workerStatus.initMessage}` : ''}
-                </span>
-                <select
-                  aria-label="Tokenizer encoding"
-                  value={encoding}
-                  onChange={(event) =>
-                    handleEncodingChange(event.target.value as TokenizerEncodingId)
-                  }
-                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-900"
-                >
-                  <option value="claude">claude (est.)</option>
-                  <option value="o200k_base">o200k_base (est.)</option>
-                  <option value="cl100k_base">cl100k_base (est.)</option>
-                </select>
-                {isEncodingUpdating && !validation.outerError && (
-                  <span
-                    role="status"
-                    className="rounded-full border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-medium text-amber-800"
-                  >
-                    Initializing…
-                  </span>
-                )}
                 <button
                   type="button"
                   onClick={() => {
@@ -255,8 +220,8 @@ export function App() {
               </div>
             </div>
 
-            <p className="mb-0 mt-2 text-sm text-slate-600">
-              Inspect structure and formatting locally; payloads are never uploaded.
+            <p className="mb-0 mt-2 text-xs text-slate-500">
+              Runs in this tab. Nothing is uploaded. Verify in DevTools → Network.
             </p>
           </div>
         </header>
@@ -265,18 +230,19 @@ export function App() {
           <section className="self-start space-y-4 lg:sticky lg:top-6">
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-3">
-                <label
-                  htmlFor="payload-editor"
-                  className="text-xs uppercase tracking-wider text-slate-700"
-                >
+                <label htmlFor="payload-editor" className="text-xs uppercase tracking-wider text-slate-700">
                   Paste MCP tool definitions or a tools/call response
                 </label>
-                {displayResult && (
-                  <span className="text-xs text-slate-600">
-                    {displayResult.mode === 'runtime' ? 'Runtime' : 'Definitions'} ·{' '}
-                    {displayResult.format}
-                  </span>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    handleRawJsonChange('');
+                    handlePayloadModeChange('auto');
+                  }}
+                  className="rounded border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-100"
+                >
+                  Clear
+                </button>
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -312,6 +278,11 @@ export function App() {
                     {displayResult.runtimeSummary.contentItemCount} content items ·{' '}
                     {displayResult.runtimeSummary.repeatedRowArrays} repeated-row arrays ·{' '}
                     {displayResult.runtimeSummary.inlineBlobCount} inline blobs
+                  </span>
+                )}
+                {displayResult && (
+                  <span className="text-xs text-slate-600">
+                    {displayResult.mode === 'runtime' ? 'Runtime' : 'Definitions'} · {displayResult.format}
                   </span>
                 )}
               </div>
@@ -356,6 +327,48 @@ export function App() {
                   </details>
                 </div>
               )}
+              <section
+                className="space-y-2 rounded border border-violet-200 bg-violet-50 px-3 py-2"
+                aria-label="Local redactor"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="m-0 text-xs font-semibold text-violet-900">Local Redactor</p>
+                    <p className="m-0 mt-1 text-xs text-slate-600">
+                      {redactionScan
+                        ? redactionCount === 0
+                          ? 'No common sensitive patterns detected.'
+                          : `${redactionCount} ${redactionCount === 1 ? 'redaction' : 'redactions'} found: ${detectedPatterns.map(([name, count]) => `${name} (${count})`).join(' · ')}`
+                        : 'Enter valid JSON to scan for sensitive patterns.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      aria-expanded={showRedactedPreview}
+                      disabled={!redactionScan}
+                      onClick={() => setShowRedactedPreview((shown) => !shown)}
+                      className="rounded border border-violet-300 bg-white px-2.5 py-1.5 text-xs text-violet-900 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Preview redacted
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!redactionScan}
+                      onClick={() => void copyRedacted()}
+                      className="rounded border border-violet-300 bg-white px-2.5 py-1.5 text-xs text-violet-900 hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Copy redacted
+                    </button>
+                  </div>
+                </div>
+                {redactorMessage && <p className="m-0 text-xs text-violet-900" role="status">{redactorMessage}</p>}
+                {showRedactedPreview && redactionScan && (
+                  <pre className="m-0 max-h-64 overflow-auto rounded border border-violet-200 bg-white p-3 font-mono text-xs text-slate-800">
+                    {JSON.stringify(redactionScan.value, null, 2)}
+                  </pre>
+                )}
+              </section>
               {!validation.outerError &&
                 (validation.embeddedWarnings.length > 0 ||
                   validation.structuralWarnings.length > 0) && (
@@ -376,26 +389,25 @@ export function App() {
                 )}
             </div>
 
-            <div className="dark-minifier-preview">
-              <MinifierDiff
-                rawJson={rawJson}
-                onApplyMinified={handleRawJsonChange}
-                verifiedOuterWhitespaceDelta={displayResult?.verifiedOuterWhitespaceDelta}
-                tokenizerEncoding={displayResult?.encoding}
-              />
-            </div>
+            {!validation.outerError && (
+              <details className="space-y-2">
+                <summary className="cursor-pointer text-sm text-slate-600 underline decoration-slate-300 underline-offset-4 hover:text-slate-900">
+                  Safe Formatting Minifier
+                </summary>
+                <div className="dark-minifier-preview">
+                  <MinifierDiff
+                    rawJson={rawJson}
+                    onApplyMinified={handleRawJsonChange}
+                  />
+                </div>
+              </details>
+            )}
           </section>
 
           <section className="space-y-4" aria-label="Inspection results">
             {displayResult && (
               <>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                  <StatCard
-                    label="Est. Tokens"
-                    value={displayResult.totalTokens.toLocaleString()}
-                    detail={`Approximate · ${displayResult.encoding}`}
-                    subtle
-                  />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                   <StatCard
                     label={displayResult.mode === 'runtime' ? 'Payload Parts' : 'Tools'}
                     value={displayResult.toolCount.toLocaleString()}
@@ -414,8 +426,29 @@ export function App() {
                     >
                       Structural Lint Findings
                     </h2>
-                    <span className="text-xs text-slate-500">Deterministic · local</span>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs text-slate-500">Deterministic · local</span>
+                        <button
+                          type="button"
+                          title="Copies a fix prompt formatted for Claude or Cursor."
+                          aria-label="Copy fix prompt for Claude or Cursor"
+                          disabled={visibleFindings.length === 0}
+                          onClick={() => void copyFixPrompt()}
+                          className="rounded border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                          {promptCopyMessage === 'Copied!' ? 'Copied!' : 'Copy fix prompt'}
+                        </button>
+                      </div>
                   </div>
+                    <p className="mb-3 text-xs text-slate-500">
+                      Verify the prompt contains no sensitive values before pasting into Claude or Cursor.
+                    </p>
+                    {promptCopyMessage && promptCopyMessage !== 'Copied!' && (
+                      <p className="mb-3 text-xs text-rose-700" role="status">{promptCopyMessage}</p>
+                    )}
+                    {promptCopyMessage === 'Copied!' && (
+                      <p className="mb-3 text-xs text-emerald-700" role="status">{promptCopyMessage}</p>
+                    )}
                   {visibleFindings.length === 0 ? (
                     <p className="m-0 text-sm text-slate-600">
                       No structural findings detected.
@@ -455,21 +488,16 @@ export function App() {
 function StatCard({
   label,
   value,
-  detail,
-  subtle = false,
 }: {
   label: string;
   value: string;
-  detail?: string;
-  subtle?: boolean;
 }) {
   return (
     <div className="rounded border border-slate-200 bg-white p-3 shadow-xs">
       <div className="text-xs text-slate-600">{label}</div>
-      <div className={`font-medium ${subtle ? 'text-lg text-slate-700' : 'text-xl text-slate-900'}`}>
+      <div className="text-xl font-medium text-slate-900">
         {value}
       </div>
-      {detail && <div className="text-xs text-slate-500">{detail}</div>}
     </div>
   );
 }

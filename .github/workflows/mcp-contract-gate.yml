@@ -1,0 +1,64 @@
+name: MCP contract gate (template)
+
+on:
+  pull_request:
+    paths:
+      - '**/tools*.json'
+      - 'mcp/**'
+      - '.github/workflows/mcp-contract-gate.yml'
+  workflow_dispatch:
+    inputs:
+      base_ref:
+        description: Base branch containing the baseline snapshot
+        required: true
+        default: main
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  contract-diff:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Build local diff tool
+        run: |
+          npm ci
+          npm run build:core
+          npm run build:cli
+
+      - name: Compare tools/list snapshots
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref || inputs.base_ref }}
+        run: |
+          # Replace mcp/tools.json with the path to your checked-in candidate snapshot.
+          git show "origin/${BASE_REF}:mcp/tools.json" |
+            node packages/cli/dist/index.js --out mcp-contract-diff.md - mcp/tools.json
+
+      - name: Add report to workflow summary
+        if: always()
+        run: |
+          if [ -f mcp-contract-diff.md ]; then
+            cat mcp-contract-diff.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No MCP contract diff report was generated." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload diff report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mcp-contract-diff
+          path: mcp-contract-diff.md
+          if-no-files-found: ignore

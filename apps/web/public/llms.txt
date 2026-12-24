@@ -1,0 +1,20 @@
+# Agent DevTools
+
+> Local-first, zero-trust web utilities for Model Context Protocol (MCP) contract safety, breaking schema diffs, and privacy-safe payload redaction.
+
+All tools run entirely in the browser with no uploads, no accounts, and a strict Content Security Policy (CSP). Payloads and tool snapshots never leave the user's machine.
+
+## Tools
+
+- [Schema Diff & Redactor](https://agent-devtools.nihalbandal9.workers.dev/schema-diff/): Compare baseline and candidate MCP `tools/list` JSON snapshots side-by-side to catch breaking schema changes (removed tools/properties, newly required inputs, narrowed types/enums) and scrub API keys, bearer tokens, emails, IPs, and UUIDs before sharing. Includes Markdown summary export.
+- [MCP Payload Inspector](https://agent-devtools.nihalbandal9.workers.dev/mcp-inspector/): Validate JSON structure, inspect `tools/list` definitions or `tools/call` runtime responses, run deterministic structural lint checks (nesting depth, undocumented properties), estimate token count locally, and safely minify outer JSON whitespace without altering embedded values.
+
+## Learn Guides
+
+- [MCP Contract Diffs](https://agent-devtools.nihalbandal9.workers.dev/learn/contract-diffs/): Explains why MCP schema changes silently break AI agents and distinguishes breaking (stop) changes from additive and metadata updates.
+- [Safe Payload Redaction](https://agent-devtools.nihalbandal9.workers.dev/learn/payload-redaction/): Explains how secrets and PII leak into live `tools/call` payloads and how to redact JSON safely without breaking structure before sharing bug reports.
+- [Schema Inspection](https://agent-devtools.nihalbandal9.workers.dev/learn/schema-inspection/): Covers structural hygiene checks for MCP tool definitions and runtime envelopes prior to debugging downstream agent behavior.
+
+## Optional
+
+- [Home](https://agent-devtools.nihalbandal9.workers.dev/): Main landing page for Agent DevTools linking to the Schema Diff & Redactor and MCP Payload Inspector.

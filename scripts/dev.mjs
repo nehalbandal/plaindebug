@@ -38,17 +38,6 @@ const servers = [
       '--bypass-lock',
     ],
   },
-  {
-    cwd: resolve(root, 'apps/context-budget'),
-    args: [
-      '--host',
-      '127.0.0.1',
-      '--port',
-      '5176',
-      '--strictPort',
-      '--bypass-lock',
-    ],
-  },
 ];
 
 const children = [];

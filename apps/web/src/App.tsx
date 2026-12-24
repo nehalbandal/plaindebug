@@ -5,23 +5,19 @@ export default function App() {
       <h1>Agent DevTools</h1>
       <p className="home-intro">Inspect and improve AI-agent workflows with tools that keep your data on your machine.</p>
       <section className="tool-grid" aria-label="Available tools">
-        <a className="tool-card" href="/mcp-debugger/">
-          <span className="tool-icon">01</span>
-          <span className="tool-title">MCP Payload Debugger</span>
-          <span className="tool-description">Inspect payload size, token usage, and schema details.</span>
-          <span className="tool-link">Open debugger <span aria-hidden="true">→</span></span>
-        </a>
         <a className="tool-card" href="/schema-diff/">
-          <span className="tool-icon schema-icon">02</span>
           <span className="tool-title">Schema Diff &amp; Redactor</span>
-          <span className="tool-description">Compare MCP tool schemas, find breaking changes, and redact sensitive data.</span>
-          <span className="tool-link">Open schema diff <span aria-hidden="true">→</span></span>
+          <span className="tool-description">Compare MCP tool contracts, catch breaking changes, and safely redact sensitive payloads locally.</span>
+          <div className="tool-card-actions">
+            <span className="tool-link">Open schema diff <span aria-hidden="true">→</span></span>
+          </div>
         </a>
-        <a className="tool-card" href="/context-budget/">
-          <span className="tool-icon budget-icon">03</span>
-          <span className="tool-title">Context Budget Visualizer</span>
-          <span className="tool-description">See what fills your prompt context and find deterministic ways to trim.</span>
-          <span className="tool-link">Open context budget <span aria-hidden="true">→</span></span>
+        <a className="tool-card" href="/mcp-inspector/">
+          <span className="tool-title">MCP Payload Inspector</span>
+          <span className="tool-description">Validate JSON structure, inspect tool schemas, check formatting noise, and minify payloads locally.</span>
+          <div className="tool-card-actions">
+            <span className="tool-link">Open inspector <span aria-hidden="true">→</span></span>
+          </div>
         </a>
       </section>
     </main>

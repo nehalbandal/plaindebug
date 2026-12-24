@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Inspect MCP schemas and JSON-RPC payload structure locally." />
+    <title>Schema Inspection · Agent DevTools Learn</title>
+    <link rel="stylesheet" href="/learn/learn.css" />
+  </head>
+  <body>
+    <main class="learn-shell">
+      <header class="learn-header">
+        <nav class="learn-breadcrumb" aria-label="Breadcrumb">
+          <span class="learn-brand-mark" aria-hidden="true">{ }</span>
+          <span class="learn-crumbs">
+            <a href="/">Agent DevTools</a><span class="learn-divider">/</span>
+            <span>Learn</span><span class="learn-divider">/</span>
+            <span aria-current="page">Schema Inspection</span>
+          </span>
+        </nav>
+        <a class="learn-tool-link" href="/mcp-inspector/">Open Inspector</a>
+      </header>
+      <div class="learn-content">
+        <p class="learn-eyebrow">STRUCTURAL SCHEMA HYGIENE</p>
+        <h1>Inspect payload structure locally</h1>
+        <p class="learn-intro">Validate JSON and inspect MCP tool definitions or runtime responses before troubleshooting downstream agent behavior.</p>
+        <section class="learn-card">
+          <h2>What to check</h2>
+          <ul>
+            <li>Valid JSON and the expected tools/list or tools/call envelope.</li>
+            <li>Clear tool and property boundaries with understandable descriptions.</li>
+            <li>Unnecessary formatting noise and accidental runtime/debug content.</li>
+          </ul>
+          <p>The formatting minifier only changes outer JSON whitespace; it preserves JSON values and embedded text.</p>
+        </section>
+        <a class="learn-action" href="/mcp-inspector/">Inspect an MCP payload locally</a>
+      </div>
+    </main>
+  </body>
+</html>

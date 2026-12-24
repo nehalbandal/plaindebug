@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Understand breaking and safe MCP tool schema changes." />
+    <title>Contract Diffs · Agent DevTools Learn</title>
+    <link rel="stylesheet" href="/learn/learn.css" />
+  </head>
+  <body>
+    <main class="learn-shell">
+      <header class="learn-header">
+        <nav class="learn-breadcrumb" aria-label="Breadcrumb">
+          <span class="learn-brand-mark" aria-hidden="true">{ }</span>
+          <span class="learn-crumbs">
+            <a href="/">Agent DevTools</a><span class="learn-divider">/</span>
+            <span>Learn</span><span class="learn-divider">/</span>
+            <span aria-current="page">Contract Diffs</span>
+          </span>
+        </nav>
+        <a class="learn-tool-link" href="/schema-diff/">Open Schema Diff</a>
+      </header>
+      <div class="learn-content">
+        <p class="learn-eyebrow">MCP CONTRACTS</p>
+        <h1>Breaking vs. safe schema changes</h1>
+        <p class="learn-intro">A tools/list change is breaking when existing callers or agents can fail or behave differently after an update.</p>
+        <section class="learn-card">
+          <h2>Review carefully</h2>
+          <ul>
+            <li>Removing or renaming a tool or property.</li>
+            <li>Adding a required input without a compatible default.</li>
+            <li>Removing an enum value or changing the output structure.</li>
+          </ul>
+        </section>
+        <section class="learn-card">
+          <h2>Usually additive, but still worth noting</h2>
+          <p>Adding optional properties, expanding enums, loosening accepted inputs, or revising descriptions can remain compatible, but may affect tool selection or downstream validation.</p>
+        </section>
+        <a class="learn-action" href="/schema-diff/">Compare tool contracts locally</a>
+      </div>
+    </main>
+  </body>
+</html>

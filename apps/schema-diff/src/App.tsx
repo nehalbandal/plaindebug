@@ -129,6 +129,9 @@ export default function App() {
           <span className="brand-mark" aria-hidden="true">{'{ }'}</span>
           <span>Agent DevTools <span className="brand-divider">/</span> Schema Diff</span>
         </a>
+        <a className="button button-muted header-learn-link" href="/learn/contract-diffs/">
+          Learn
+        </a>
       </header>
 
       <section className="intro">
@@ -199,6 +202,7 @@ export default function App() {
           <div>
             <strong>Local redactor</strong>
             <p>API keys, bearer credentials, and sensitive key names are always masked.</p>
+            <a className="redactor-learn" href="/learn/payload-redaction/">Learn about payload redaction →</a>
           </div>
         </div>
         <label className="toggle-label">

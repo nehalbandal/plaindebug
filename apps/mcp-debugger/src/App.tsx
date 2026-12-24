@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TokenizerWorker from './workers/tokenizer.worker?worker';
+import { redactJson } from '@agent-devtools/core';
 import {
   SAMPLE_MCP_TOOL_CALL_RESULT,
   SAMPLE_MCP_TOOLS_LIST,
@@ -7,7 +8,6 @@ import {
 import { MinifierDiff } from './components/MinifierDiff';
 import { buildFixPrompt } from './utils/fixPrompt';
 import { formatJsonErrorHint } from './utils/jsonErrorHint';
-import { redactPayload } from './utils/redactPayload';
 import { validateMcpPayload } from './utils/validateMcpPayload';
 
 import type {
@@ -32,14 +32,14 @@ export function App() {
   const validation = useMemo(() => validateMcpPayload(rawJson), [rawJson]);
   const redactionScan = useMemo(() => {
     try {
-      return redactPayload(JSON.parse(rawJson));
+      return redactJson(JSON.parse(rawJson));
     } catch (parseError) {
       if (parseError instanceof SyntaxError) return null;
       throw parseError;
     }
   }, [rawJson]);
-  const detectedPatterns = Object.entries(redactionScan?.counts ?? {});
-  const redactionCount = detectedPatterns.reduce((total, [, count]) => total + count, 0);
+  const detectedPatterns = redactionScan?.hits ?? [];
+  const redactionCount = detectedPatterns.reduce((total, hit) => total + hit.count, 0);
   const errorHint =
     validation.outerError ??
     (error ? formatJsonErrorHint(error, rawJson) : null);
@@ -338,7 +338,7 @@ export function App() {
                       {redactionScan
                         ? redactionCount === 0
                           ? 'No common sensitive patterns detected.'
-                          : `${redactionCount} ${redactionCount === 1 ? 'redaction' : 'redactions'} found: ${detectedPatterns.map(([name, count]) => `${name} (${count})`).join(' · ')}`
+                          : `${redactionCount} ${redactionCount === 1 ? 'redaction' : 'redactions'} found: ${detectedPatterns.map(({ category, count }) => `${category} (${count})`).join(' · ')}`
                         : 'Enter valid JSON to scan for sensitive patterns.'}
                     </p>
                   </div>

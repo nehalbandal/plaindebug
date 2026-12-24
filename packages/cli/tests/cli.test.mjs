@@ -1,0 +1,142 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+
+const cliPath = fileURLToPath(new URL('../dist/index.js', import.meta.url));
+const workspaceCliPath = fileURLToPath(
+  new URL('../../../node_modules/@agent-devtools/cli/dist/index.js', import.meta.url),
+);
+
+function createFixtures(t, baseline, candidate) {
+  const directory = mkdtempSync(join(tmpdir(), 'agent-devtools-cli-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const baselinePath = join(directory, 'baseline.json');
+  const candidatePath = join(directory, 'candidate.json');
+  writeFileSync(baselinePath, JSON.stringify(baseline), 'utf8');
+  writeFileSync(candidatePath, JSON.stringify(candidate), 'utf8');
+  return { directory, baselinePath, candidatePath };
+}
+
+function runCli(args, input) {
+  return spawnSync(process.execPath, [cliPath, ...args], {
+    encoding: 'utf8',
+    input,
+  });
+}
+
+function response(tools) {
+  return { jsonrpc: '2.0', id: 1, result: { tools } };
+}
+
+test('additive-only changes exit successfully', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(
+    t,
+    response([]),
+    response([{ name: 'new_tool', inputSchema: { type: 'object', properties: {} } }]),
+  );
+
+  const result = runCli([baselinePath, candidatePath]);
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Tool added: new_tool/);
+  assert.equal(result.stderr, '');
+});
+
+test('breaking changes follow the selected fail-on policy', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(
+    t,
+    response([{ name: 'removed_tool', inputSchema: { type: 'object' } }]),
+    response([]),
+  );
+
+  const blocking = runCli([baselinePath, candidatePath]);
+  const nonBlocking = runCli(['--fail-on', 'none', baselinePath, candidatePath]);
+
+  assert.equal(blocking.status, 1);
+  assert.match(blocking.stdout, /Tool removed: removed_tool/);
+  assert.equal(nonBlocking.status, 0);
+});
+
+test('reads either input from stdin', (t) => {
+  const baseline = response([]);
+  const candidate = response([{ name: 'stdin_tool', inputSchema: { type: 'object' } }]);
+  const { baselinePath, candidatePath } = createFixtures(t, baseline, candidate);
+
+  const baselineFromStdin = runCli(['-', candidatePath], JSON.stringify(baseline));
+  const candidateFromStdin = runCli([baselinePath, '-'], JSON.stringify(candidate));
+
+  assert.equal(baselineFromStdin.status, 0);
+  assert.match(baselineFromStdin.stdout, /Tool added: stdin_tool/);
+  assert.equal(candidateFromStdin.status, 0);
+  assert.match(candidateFromStdin.stdout, /Tool added: stdin_tool/);
+});
+
+test('rejects using stdin for both inputs', () => {
+  const result = runCli(['-', '-'], '{}');
+
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /Only one input may be '-'/);
+});
+
+test('invalid JSON and missing files exit with usage-error status', (t) => {
+  const { directory, baselinePath, candidatePath } = createFixtures(t, response([]), response([]));
+  writeFileSync(baselinePath, '{invalid', 'utf8');
+  const invalidJson = runCli([baselinePath, candidatePath]);
+  const missingFile = runCli([join(directory, 'missing.json'), candidatePath]);
+
+  assert.equal(invalidJson.status, 2);
+  assert.match(invalidJson.stderr, /Invalid JSON for baseline/);
+  assert.equal(missingFile.status, 2);
+  assert.match(missingFile.stderr, /Unable to read baseline/);
+});
+
+test('JSON output is redacted and --out creates missing directories', (t) => {
+  const baseline = response([{
+    name: 'lookup',
+    description: 'Contact alice@example.com',
+    inputSchema: { type: 'object' },
+  }]);
+  const candidate = response([{
+    name: 'lookup',
+    description: 'Contact bob@example.com',
+    inputSchema: { type: 'object' },
+  }]);
+  const { directory, baselinePath, candidatePath } = createFixtures(t, baseline, candidate);
+
+  const stdoutResult = runCli(['--format', 'json', baselinePath, candidatePath]);
+  assert.equal(stdoutResult.status, 0);
+  const stdoutReport = JSON.parse(stdoutResult.stdout);
+  assert.equal(stdoutReport.summary.metadataChanges, 1);
+  assert.match(JSON.stringify(stdoutReport), /\[REDACTED\]/);
+  assert.doesNotMatch(JSON.stringify(stdoutReport), /alice@example\.com|bob@example\.com/);
+
+  const outputPath = join(directory, 'nested', 'reports', 'diff.json');
+  const fileResult = runCli(['--format', 'json', '--out', outputPath, baselinePath, candidatePath]);
+  assert.equal(fileResult.status, 0);
+  assert.equal(fileResult.stdout, '');
+  const fileReport = JSON.parse(readFileSync(outputPath, 'utf8'));
+  assert.equal(fileReport.summary.metadataChanges, 1);
+  assert.doesNotMatch(JSON.stringify(fileReport), /alice@example\.com|bob@example\.com/);
+  assert.equal(dirname(outputPath), join(directory, 'nested', 'reports'));
+});
+
+test('help prints usage without requiring input paths', () => {
+  const result = runCli(['--help']);
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Usage: agent-devtools-diff/);
+  assert.equal(result.stderr, '');
+});
+
+test('runs correctly through the installed workspace package symlink', () => {
+  const result = spawnSync(process.execPath, [workspaceCliPath, '--help'], {
+    encoding: 'utf8',
+  });
+
+  assert.equal(result.status, 0);
+  assert.match(result.stdout, /Usage: agent-devtools-diff/);
+});

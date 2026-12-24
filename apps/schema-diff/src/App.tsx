@@ -161,8 +161,6 @@ export default function App() {
           disabled={!canCompare}
           onClick={() => {
             const markdown = formatMarkdownSummary(changes, {
-              oldValue: baseline.value,
-              newValue: candidate.value,
               redactionCount,
               includePii,
             });

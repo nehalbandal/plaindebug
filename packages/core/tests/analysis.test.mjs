@@ -102,20 +102,35 @@ test('redacts credential and PII patterns from Markdown report text', () => {
 
 test('formats and redacts Markdown summaries before returning them', () => {
   const markdown = formatMarkdownSummary(
-    [{
-      id: 'tool-added',
-      category: 'additive',
-      path: 'tools.sk-1234567890abcdef',
-      title: 'Tool added: dev@example.com',
-    }],
+    [
+      {
+        id: 'metadata-change',
+        category: 'metadata',
+        path: 'tools.description',
+        title: 'Description changed',
+      },
+      {
+        id: 'tool-added',
+        category: 'additive',
+        path: 'tools.sk-1234567890abcdef',
+        title: 'Tool added: dev@example.com',
+      },
+      {
+        id: 'tool-removed',
+        category: 'breaking',
+        path: 'tools.old',
+        title: 'Tool removed: old',
+      },
+    ],
     {
-      oldValue: { tools: [] },
-      newValue: { tools: [{ name: 'added' }] },
       redactionCount: 1,
     },
   );
 
   assert.match(markdown, /\[REDACTED\]/);
   assert.doesNotMatch(markdown, /sk-1234567890abcdef|dev@example\.com/);
+  assert.doesNotMatch(markdown, /Approx\. token delta/);
+  assert.ok(markdown.indexOf('| Breaking |') < markdown.indexOf('| Additive |'));
+  assert.ok(markdown.indexOf('| Additive |') < markdown.indexOf('| Metadata |'));
   assert.match(markdown, /Generated locally/);
 });

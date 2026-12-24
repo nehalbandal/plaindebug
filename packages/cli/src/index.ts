@@ -135,8 +135,6 @@ export function runCli(args: string[] = process.argv.slice(2)): number {
   let output: string;
   if (format === 'markdown') {
     output = formatMarkdownSummary(changes, {
-      oldValue: baseline.value,
-      newValue: candidate.value,
       redactionCount,
     });
   } else {

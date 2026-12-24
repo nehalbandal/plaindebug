@@ -46,6 +46,27 @@ test('additive-only changes exit successfully', (t) => {
   assert.equal(result.stderr, '');
 });
 
+test('Markdown output omits token estimates and orders changes by severity', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(
+    t,
+    response([
+      { name: 'removed_tool', inputSchema: { type: 'object' } },
+      { name: 'existing_tool', description: 'Before' },
+    ]),
+    response([
+      { name: 'existing_tool', description: 'After' },
+      { name: 'added_tool', inputSchema: { type: 'object' } },
+    ]),
+  );
+
+  const result = runCli([baselinePath, candidatePath]);
+
+  assert.equal(result.status, 1);
+  assert.doesNotMatch(result.stdout, /Approx\. token delta/);
+  assert.ok(result.stdout.indexOf('| Breaking |') < result.stdout.indexOf('| Additive |'));
+  assert.ok(result.stdout.indexOf('| Additive |') < result.stdout.indexOf('| Metadata |'));
+});
+
 test('breaking changes follow the selected fail-on policy', (t) => {
   const { baselinePath, candidatePath } = createFixtures(
     t,

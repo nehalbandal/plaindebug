@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { diffJson, redactJson } from '../src/analysis.ts';
-import { candidateSample } from '../src/samples.ts';
+import { diffJson, formatMarkdownSummary, redactJson } from '../src/index.ts';
 
 test('classifies required fields, removed properties, type narrowing and enum changes', () => {
   const before = {
@@ -101,6 +100,37 @@ test('redacts credential and PII patterns from Markdown report text', () => {
   assert.equal(result.count, 2);
 });
 
-test('built-in candidate sample demonstrates local PII redaction', () => {
-  assert.ok(redactJson(candidateSample).count >= 1);
+test('formats and redacts Markdown summaries before returning them', () => {
+  const markdown = formatMarkdownSummary(
+    [
+      {
+        id: 'metadata-change',
+        category: 'metadata',
+        path: 'tools.description',
+        title: 'Description changed',
+      },
+      {
+        id: 'tool-added',
+        category: 'additive',
+        path: 'tools.sk-1234567890abcdef',
+        title: 'Tool added: dev@example.com',
+      },
+      {
+        id: 'tool-removed',
+        category: 'breaking',
+        path: 'tools.old',
+        title: 'Tool removed: old',
+      },
+    ],
+    {
+      redactionCount: 1,
+    },
+  );
+
+  assert.match(markdown, /\[REDACTED\]/);
+  assert.doesNotMatch(markdown, /sk-1234567890abcdef|dev@example\.com/);
+  assert.doesNotMatch(markdown, /Approx\. token delta/);
+  assert.ok(markdown.indexOf('| Breaking |') < markdown.indexOf('| Additive |'));
+  assert.ok(markdown.indexOf('| Additive |') < markdown.indexOf('| Metadata |'));
+  assert.match(markdown, /Generated locally/);
 });

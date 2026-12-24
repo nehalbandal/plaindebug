@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import {
   diffJson,
-  estimateTokens,
+  formatMarkdownSummary,
   redactJson,
   type ChangeCategory,
   type DiffChange,
   type JsonValue,
-} from './analysis';
+} from '@agent-devtools/core';
 import { baselineSample, candidateSample } from './samples';
 
 type ParsedInput = { value?: JsonValue; error?: string };
@@ -39,33 +39,6 @@ const categoryLabel: Record<ChangeCategory, string> = {
   metadata: 'Metadata',
 };
 
-function summarizeMarkdown(
-  changes: DiffChange[],
-  oldTokens: number | undefined,
-  newTokens: number | undefined,
-  redactions: number,
-) {
-  const delta = oldTokens === undefined || newTokens === undefined
-    ? 'Unavailable (invalid JSON)'
-    : `${newTokens - oldTokens >= 0 ? '+' : ''}${newTokens - oldTokens} tokens (${oldTokens} → ${newTokens})`;
-  const rows = changes.length
-    ? changes.map((change) => `| ${categoryLabel[change.category]} | \`${change.path}\` | ${change.title} |`)
-    : ['| — | — | No semantic changes detected |'];
-  return [
-    '## Schema diff summary',
-    '',
-    `**Approx. token delta:** ${delta}`,
-    `**Sensitive values redacted from JSON exports:** ${redactions}`,
-    '',
-    '| Category | Path | Change |',
-    '| --- | --- | --- |',
-    ...rows,
-    '',
-    '---',
-    '*Generated locally (zero uploads) with [agent-devtools](https://agent-devtools.nihalbandal9.workers.dev/schema-diff/)*',
-  ].join('\n');
-}
-
 export default function App() {
   const [baselineText, setBaselineText] = useState(pretty(baselineSample));
   const [candidateText, setCandidateText] = useState(pretty(candidateSample));
@@ -87,8 +60,6 @@ export default function App() {
   const visibleChanges = filter === 'all'
     ? changes
     : changes.filter((change) => change.category === filter);
-  const oldTokens = baseline.value === undefined ? undefined : estimateTokens(baseline.value);
-  const newTokens = candidate.value === undefined ? undefined : estimateTokens(candidate.value);
   const redactedBaseline = baseline.value === undefined
     ? undefined
     : redactJson(baseline.value, { includePii });
@@ -189,14 +160,11 @@ export default function App() {
           className="button button-primary"
           disabled={!canCompare}
           onClick={() => {
-            const markdown = summarizeMarkdown(changes, oldTokens, newTokens, redactionCount);
-            const redactedSummary = redactJson(markdown, { includePii }).value;
-            if (typeof redactedSummary !== 'string') {
-              setCopyMessage('Could not redact Markdown summary.');
-              return;
-            }
-            const safeMarkdown = redactedSummary;
-            void copyText(safeMarkdown, 'Markdown summary copied with sensitive patterns redacted.');
+            const markdown = formatMarkdownSummary(changes, {
+              redactionCount,
+              includePii,
+            });
+            void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
           }}
         >
           Copy Markdown summary

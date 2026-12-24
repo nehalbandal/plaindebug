@@ -146,9 +146,9 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Agent DevTools home">
+        <a className="brand" href="/" aria-label="PlainDebug home">
           <span className="brand-mark" aria-hidden="true">{'{ }'}</span>
-          <span>Agent DevTools <span className="brand-divider">/</span> Context Budget</span>
+          <span>PlainDebug <span className="brand-divider">/</span> Context Budget</span>
         </a>
       </header>
 

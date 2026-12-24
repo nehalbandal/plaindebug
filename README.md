@@ -1,6 +1,6 @@
-# Agent DevTools
+# PlainDebug
 
-Agent DevTools is a zero-upload umbrella for local-first tools that help developers inspect and improve AI-agent workflows. It is a separate project from [aiworkbench.dev](https://aiworkbench.dev).
+PlainDebug is a zero-upload umbrella for local-first tools that help developers inspect and improve AI-agent workflows.
 
 The MCP Payload Inspector and Schema Diff & Redactor live in [`apps/mcp-debugger`](./apps/mcp-debugger) and [`apps/schema-diff`](./apps/schema-diff). The `apps/web` workspace is the landing page for the umbrella.
 

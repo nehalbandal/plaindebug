@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 const cliPath = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 const workspaceCliPath = fileURLToPath(
-  new URL('../../../node_modules/@agent-devtools/cli/dist/index.js', import.meta.url),
+  new URL('../../../node_modules/@plaindebug/cli/dist/index.js', import.meta.url),
 );
 
 function createFixtures(t, baseline, candidate) {

@@ -2,7 +2,7 @@ export default function App() {
   return (
     <main className="home-shell">
       <p className="home-eyebrow">FOR MCP SERVER DEVELOPERS</p>
-      <h1>Agent DevTools</h1>
+      <h1>PlainDebug</h1>
       <p className="home-intro">
         Catch breaking MCP tool changes and strip secrets from payloads before you share them.
         Runs in your browser. No uploads, no account.

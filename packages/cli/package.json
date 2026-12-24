@@ -1,5 +1,5 @@
 {
-  "name": "@agent-devtools/cli",
+  "name": "@plaindebug/cli",
   "version": "0.0.0",
   "private": true,
   "type": "module",
@@ -11,7 +11,7 @@
     "dist"
   ],
   "dependencies": {
-    "@agent-devtools/core": "*"
+    "@plaindebug/core": "*"
   },
   "scripts": {
     "typecheck": "tsc -b",

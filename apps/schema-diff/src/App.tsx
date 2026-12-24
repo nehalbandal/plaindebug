@@ -6,7 +6,7 @@ import {
   type ChangeCategory,
   type DiffChange,
   type JsonValue,
-} from '@agent-devtools/core';
+} from '@plaindebug/core';
 import { baselineSample, candidateSample } from './samples';
 
 type ParsedInput = { value?: JsonValue; error?: string };
@@ -207,9 +207,9 @@ export default function App() {
   return (
     <main className="app-shell">
       <header className="topbar">
-        <a className="brand" href="/" aria-label="Agent DevTools home">
+        <a className="brand" href="/" aria-label="PlainDebug home">
           <span className="brand-mark" aria-hidden="true">{'{ }'}</span>
-          <span>Agent DevTools <span className="brand-divider">/</span> Schema Diff</span>
+          <span>PlainDebug <span className="brand-divider">/</span> Schema Diff</span>
         </a>
         <a className="button button-muted header-learn-link" href="/learn/contract-diffs/">
           Learn

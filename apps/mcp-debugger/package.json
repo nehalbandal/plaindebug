@@ -1,5 +1,5 @@
 {
-  "name": "@agent-devtools/mcp-debugger",
+  "name": "@plaindebug/mcp-debugger",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -12,7 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@agent-devtools/core": "*",
+    "@plaindebug/core": "*",
     "@tailwindcss/vite": "^4.3.5",
     "ai-tokenizer": "^1.0.7",
     "react": "^19.3.1",

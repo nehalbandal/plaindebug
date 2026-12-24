@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   diffJson,
   formatMarkdownSummary,
@@ -39,12 +39,66 @@ const categoryLabel: Record<ChangeCategory, string> = {
   metadata: 'Metadata',
 };
 
+const automationSnippets = {
+  cli: `npm run build:core && npm run build:cli
+
+git show "origin/main:mcp/tools.json" |
+  node packages/cli/dist/index.js --out mcp-contract-diff.md - mcp/tools.json`,
+  github: `permissions:
+  contents: read
+
+steps:
+  - uses: actions/checkout@v7
+    with:
+      fetch-depth: 0
+  - uses: actions/setup-node@v7
+    with:
+      node-version: 22
+  - run: npm ci && npm run build:core && npm run build:cli
+  - name: Compare tools/list
+    run: |
+      git show "origin/\${{ github.base_ref }}:mcp/tools.json" |
+        node packages/cli/dist/index.js --out mcp-contract-diff.md - mcp/tools.json
+  - name: Append report to summary
+    if: always()
+    run: |
+      if [ -f mcp-contract-diff.md ]; then
+        cat mcp-contract-diff.md >> "$GITHUB_STEP_SUMMARY"
+      fi`,
+};
+
 export default function App() {
   const [baselineText, setBaselineText] = useState(pretty(baselineSample));
   const [candidateText, setCandidateText] = useState(pretty(candidateSample));
   const [filter, setFilter] = useState<Filter>('all');
   const [includePii, setIncludePii] = useState(true);
   const [copyMessage, setCopyMessage] = useState('');
+  const [automationOpen, setAutomationOpen] = useState(false);
+  const [automationMode, setAutomationMode] = useState<'cli' | 'github'>('cli');
+  const [automationCopyMessage, setAutomationCopyMessage] = useState('');
+  const [snippetCopied, setSnippetCopied] = useState(false);
+  const automationReturnFocusRef = useRef<HTMLElement | null>(null);
+  const automationDialogRef = useRef<HTMLDialogElement>(null);
+  const automationCloseRef = useRef<HTMLButtonElement>(null);
+  const automationCopyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    const dialog = automationDialogRef.current;
+    if (!dialog) return;
+    if (automationOpen) {
+      if (!dialog.open) dialog.showModal();
+      automationCloseRef.current?.focus();
+    } else if (dialog.open) {
+      dialog.close();
+      automationReturnFocusRef.current?.focus();
+      automationReturnFocusRef.current = null;
+    }
+  }, [automationOpen]);
+
+  useEffect(() => () => {
+    if (automationCopyTimerRef.current !== null) clearTimeout(automationCopyTimerRef.current);
+  }, []);
+
   const baseline = useMemo(() => parseInput(baselineText), [baselineText]);
   const candidate = useMemo(() => parseInput(candidateText), [candidateText]);
   const changes = (baseline.value !== undefined && candidate.value !== undefined
@@ -68,15 +122,68 @@ export default function App() {
     : redactJson(candidate.value, { includePii });
   const redactionCount = (redactedBaseline?.count ?? 0) + (redactedCandidate?.count ?? 0);
 
-  async function copyText(text: string, success: string) {
+  async function copyText(
+    text: string,
+    success: string,
+    updateStatus: (message: string) => void = setCopyMessage,
+  ): Promise<boolean> {
     try {
       await navigator.clipboard.writeText(text);
-      setCopyMessage(success);
+      updateStatus(success);
+      return true;
     } catch (error) {
-      setCopyMessage(
+      updateStatus(
         `Copy failed: ${error instanceof Error ? error.message : 'clipboard access was denied.'}`,
       );
+      return false;
     }
+  }
+
+  function openAutomationDialog(trigger: HTMLElement) {
+    automationReturnFocusRef.current = trigger;
+    setAutomationMode('cli');
+    setAutomationCopyMessage('');
+    setSnippetCopied(false);
+    setAutomationOpen(true);
+  }
+
+  function closeAutomationDialog() {
+    if (automationCopyTimerRef.current !== null) {
+      clearTimeout(automationCopyTimerRef.current);
+      automationCopyTimerRef.current = null;
+    }
+    setSnippetCopied(false);
+    setAutomationOpen(false);
+    setAutomationCopyMessage('');
+  }
+
+  function selectAutomationMode(mode: 'cli' | 'github') {
+    if (automationCopyTimerRef.current !== null) {
+      clearTimeout(automationCopyTimerRef.current);
+      automationCopyTimerRef.current = null;
+    }
+    setSnippetCopied(false);
+    setAutomationCopyMessage('');
+    setAutomationMode(mode);
+  }
+
+  async function copyAutomationSnippet() {
+    if (automationCopyTimerRef.current !== null) {
+      clearTimeout(automationCopyTimerRef.current);
+      automationCopyTimerRef.current = null;
+    }
+    const copied = await copyText(
+      automationSnippets[automationMode],
+      'Snippet copied.',
+      setAutomationCopyMessage,
+    );
+    setSnippetCopied(copied);
+    if (!copied) return;
+    automationCopyTimerRef.current = setTimeout(() => {
+      setSnippetCopied(false);
+      setAutomationCopyMessage('');
+      automationCopyTimerRef.current = null;
+    }, 1400);
   }
 
   function copyRedacted(value: JsonValue | undefined, label: string) {
@@ -109,6 +216,99 @@ export default function App() {
         </a>
       </header>
 
+      <dialog
+        ref={automationDialogRef}
+        id="automation-dialog"
+        className="automation-dialog"
+        aria-labelledby="automation-title"
+        aria-describedby="automation-summary"
+        onCancel={(event) => {
+          event.preventDefault();
+          closeAutomationDialog();
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            closeAutomationDialog();
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === automationDialogRef.current) closeAutomationDialog();
+        }}
+      >
+        <div className="automation-dialog-content">
+          <div className="automation-dialog-heading">
+            <div>
+              <p className="eyebrow">LOCAL CONTRACT GATE</p>
+              <h2 id="automation-title">Automate Schema Diff</h2>
+            </div>
+            <button
+              ref={automationCloseRef}
+              type="button"
+              className="button dialog-close"
+              aria-label="Close automation help"
+              onClick={closeAutomationDialog}
+            >
+              ×
+            </button>
+          </div>
+          <p id="automation-summary" className="automation-summary">
+            Zero-network, local-only contract checks for PRs and pre-commit hooks, using the same redaction and breaking-change rules as this web UI.
+          </p>
+          <div className="automation-tabs" role="group" aria-label="Automation example">
+            <button
+              type="button"
+              className={`button ${automationMode === 'cli' ? 'automation-tab-selected' : ''}`}
+              aria-pressed={automationMode === 'cli'}
+              onClick={() => {
+                selectAutomationMode('cli');
+              }}
+            >
+              CLI / stdin
+            </button>
+            <button
+              type="button"
+              className={`button ${automationMode === 'github' ? 'automation-tab-selected' : ''}`}
+              aria-pressed={automationMode === 'github'}
+              onClick={() => {
+                selectAutomationMode('github');
+              }}
+            >
+              GitHub Actions
+            </button>
+          </div>
+          <div className="automation-code-container">
+            <pre className="automation-code"><code>{automationSnippets[automationMode]}</code></pre>
+            <button
+              type="button"
+              className="automation-code-copy"
+              aria-label={snippetCopied ? 'Snippet copied' : `Copy ${automationMode === 'cli' ? 'CLI / stdin' : 'GitHub Actions'} snippet`}
+              title={snippetCopied ? 'Copied' : 'Copy snippet'}
+              onClick={() => void copyAutomationSnippet()}
+            >
+              {snippetCopied ? (
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <path d="m4 10 4 4 8-8" />
+                </svg>
+              ) : (
+                <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                  <rect x="7" y="6" width="9" height="11" rx="1.5" />
+                  <path d="M12 6V4.5A1.5 1.5 0 0 0 10.5 3h-6A1.5 1.5 0 0 0 3 4.5v9A1.5 1.5 0 0 0 4.5 15H7" />
+                </svg>
+              )}
+            </button>
+          </div>
+          <p className="automation-copy-message" role="status" aria-live="polite">
+            {automationCopyMessage}
+          </p>
+          <dl className="automation-exit-codes">
+            <div><dt><code>0</code></dt><dd>No blocking changes</dd></div>
+            <div><dt><code>1</code></dt><dd>Breaking changes detected</dd></div>
+            <div><dt><code>2</code></dt><dd>Invalid input or usage</dd></div>
+          </dl>
+        </div>
+      </dialog>
+
       <section className="intro">
         <div>
           <p className="eyebrow">MCP CONTRACT INSPECTOR</p>
@@ -118,16 +318,29 @@ export default function App() {
           </p>
           <p className="trust-line">Runs in this tab. Nothing is uploaded. Verify in DevTools → Network.</p>
         </div>
-        <div className="intro-actions">
-          <button className="button button-muted" onClick={() => {
-            setBaselineText(pretty(baselineSample));
-            setCandidateText(pretty(candidateSample));
-            setCopyMessage('');
-          }}>Load sample</button>
-          <button className="button button-muted" onClick={() => {
-            setBaselineText(candidateText);
-            setCandidateText(baselineText);
-          }}>⇄ Swap</button>
+        <div className="intro-action-stack">
+          <button
+            type="button"
+            className="button automation-trigger"
+            aria-haspopup="dialog"
+            aria-expanded={automationOpen}
+            aria-controls="automation-dialog"
+            onClick={(event) => openAutomationDialog(event.currentTarget)}
+          >
+            <span className="automation-terminal" aria-hidden="true">&gt;_</span>
+            Run in Git checks
+          </button>
+          <div className="intro-actions">
+            <button className="button button-muted" onClick={() => {
+              setBaselineText(pretty(baselineSample));
+              setCandidateText(pretty(candidateSample));
+              setCopyMessage('');
+            }}>Load sample</button>
+            <button className="button button-muted" onClick={() => {
+              setBaselineText(candidateText);
+              setCandidateText(baselineText);
+            }}>⇄ Swap</button>
+          </div>
         </div>
       </section>
 
@@ -156,19 +369,33 @@ export default function App() {
             ? <><strong>{counts.breaking} breaking {counts.breaking === 1 ? 'change' : 'changes'}</strong> · {othersCount} others</>
             : 'Fix the JSON errors above to see the verdict.'}
         </p>
-        <button
-          className="button button-primary"
-          disabled={!canCompare}
-          onClick={() => {
-            const markdown = formatMarkdownSummary(changes, {
-              redactionCount,
-              includePii,
-            });
-            void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
-          }}
-        >
-          Copy Markdown summary
-        </button>
+        <div className="verdict-actions">
+          {canCompare && (
+            <button
+              type="button"
+              className="automation-result-link"
+              aria-haspopup="dialog"
+              aria-expanded={automationOpen}
+              aria-controls="automation-dialog"
+              onClick={(event) => openAutomationDialog(event.currentTarget)}
+            >
+              Automate this check in CI →
+            </button>
+          )}
+          <button
+            className="button button-primary"
+            disabled={!canCompare}
+            onClick={() => {
+              const markdown = formatMarkdownSummary(changes, {
+                redactionCount,
+                includePii,
+              });
+              void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
+            }}
+          >
+            Copy Markdown summary
+          </button>
+        </div>
       </section>
       {copyMessage && <p className="copy-message" role="status">{copyMessage}</p>}
 

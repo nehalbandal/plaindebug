@@ -61,6 +61,9 @@ function summarizeMarkdown(
     '| Category | Path | Change |',
     '| --- | --- | --- |',
     ...rows,
+    '',
+    '---',
+    '*Generated locally (zero uploads) with [agent-devtools](https://agent-devtools.nihalbandal9.workers.dev/schema-diff/)*',
   ].join('\n');
 }
 

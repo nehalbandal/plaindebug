@@ -1,4 +1,4 @@
-name: MCP contract gate (template)
+name: MCP contract gate
 
 # Copy this file to .github/workflows/ in your repository, then set SNAPSHOT
 # below and the paths filter to match where you keep your tool definitions.

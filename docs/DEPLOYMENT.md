@@ -20,7 +20,7 @@ These live in Cloudflare, not in the repo. The table records what they should be
 
 ## Check after a deploy
 
-Open `/`, `/schema-diff/`, `/mcp-inspector/` and `/learn/contract-diffs/`. CI does not check what gets published.
+CI runs `npm run check:publish` after the build. It reads `assets.directory` from `wrangler.jsonc` and fails if a page, or a file a page loads, is missing. It cannot see the dashboard settings, so still open `/`, `/schema-diff/`, `/mcp-inspector/` and `/learn/contract-diffs/`.
 
 ## Incidents
 

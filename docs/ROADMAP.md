@@ -19,11 +19,10 @@ Suggested way to widen (not yet decided): by problem rather than by audience.
 
 Suggested order. Nehal decides priority.
 
-1. CI check that the publish folder contains both tools (see `DEPLOYMENT.md`).
-2. Fix redaction accuracy (below).
-3. Close the diff gaps listed in `DIFF_RULES.md`.
-4. Match OpenAI-style tools by name.
-5. Rewrite the problem statement, philosophy and landing page for the wider scope.
+1. Fix redaction accuracy (below).
+2. Close the diff gaps listed in `DIFF_RULES.md`.
+3. Match OpenAI-style tools by name.
+4. Rewrite the problem statement, philosophy and landing page for the wider scope.
 
 Smaller items:
 

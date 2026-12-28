@@ -1,10 +1,10 @@
 # PlainDebug
 
-Tools for people who build MCP servers. PlainDebug solves two problems: catching breaking tool-contract changes, and redacting secrets from payloads before they are shared. It runs in the user's browser or CI, with no login and no uploads.
+Tools for AI developers. PlainDebug solves two problems: catching changes that break an AI system, and redacting secrets from debugging data before it is shared. It runs in the user's browser or CI, with no login and no uploads.
 
 It ships three ways: the website (plaindebug.com, on Cloudflare), a CLI, and a GitHub Actions PR check.
 
-**Direction:** MCP is the starting point, not the limit. The plan is to solve problems across AI development more widely, including RAG, agent development, testing and LLM work. What is built today is MCP-focused, and the docs below still describe only that scope; if an idea falls outside them, say so and ask rather than rejecting it.
+**Direction:** scope is set by problem, not by protocol. MCP is the starting point; RAG, agent, testing and LLM work count when they hit one of the two problems. If an idea falls outside both, say so and ask rather than rejecting it.
 
 Scope is set by `docs/PROBLEM_STATEMENT.md` (problems, non-goals) and `docs/PHILOSOPHY.md` (the four-question feature gate). Read both before proposing or building a feature.
 

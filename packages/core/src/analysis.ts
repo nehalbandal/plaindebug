@@ -46,8 +46,13 @@ function restrictionChange(
     }
     if (after === undefined) return { category: 'additive', title: 'Allowed values no longer restricted' };
   }
-  if (keyword === 'additionalProperties' && !isOutput && after === false && before !== false) {
-    return { category: 'breaking', title: 'Extra properties no longer allowed' };
+  if (keyword === 'additionalProperties' && !isOutput) {
+    if (after === false && before !== false) {
+      return { category: 'breaking', title: 'Extra properties no longer allowed' };
+    }
+    if (before === false && after !== false) {
+      return { category: 'additive', title: 'Extra properties now allowed' };
+    }
   }
   return undefined;
 }

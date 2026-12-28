@@ -218,3 +218,12 @@ test('treats integer as a subset of number', () => {
   assert.deepEqual(output({ type: 'integer' }, { type: 'number' }), ['breaking: Output type expanded']);
   assert.deepEqual(output({ type: 'number' }, { type: 'integer' }), ['additive: Output type narrowed']);
 });
+
+test('reports reopening a schema to extra properties as additive', () => {
+  const closed = { type: 'object', properties: id, additionalProperties: false };
+  const { additionalProperties, ...open } = closed;
+
+  for (const after of [open, { ...open, additionalProperties: true }]) {
+    assert.deepEqual(found(closed, after), ['additive: Extra properties now allowed']);
+  }
+});

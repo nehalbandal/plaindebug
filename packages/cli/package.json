@@ -7,10 +7,10 @@
   "homepage": "https://plaindebug.com",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nehalbandal/agent-devtools.git",
+    "url": "git+https://github.com/nehalbandal/plaindebug.git",
     "directory": "packages/cli"
   },
-  "bugs": "https://github.com/nehalbandal/agent-devtools/issues",
+  "bugs": "https://github.com/nehalbandal/plaindebug/issues",
   "keywords": [
     "mcp",
     "ai",

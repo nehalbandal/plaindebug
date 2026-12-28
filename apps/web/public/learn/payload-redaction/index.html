@@ -3,9 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Redact secrets and personal information from MCP payloads before sharing." />
-    <title>Payload Redaction · PlainDebug Learn</title>
+    <meta name="description" content="What secrets hide in debugging data, what pattern-based redaction catches and misses, and how to share safely." />
+    <title>What leaks when you paste debugging data · PlainDebug Learn</title>
     <link rel="stylesheet" href="/learn/learn.css" />
+    <link rel="stylesheet" href="/learn/article.css" />
   </head>
   <body>
     <main class="learn-shell">
@@ -18,23 +19,78 @@
             <span aria-current="page">Payload Redaction</span>
           </span>
         </nav>
-        <a class="learn-tool-link" href="/schema-diff/">Open Schema Diff</a>
+        <a class="learn-tool-link" href="/mcp-inspector/">Open Inspector</a>
       </header>
-      <div class="learn-content">
-        <p class="learn-eyebrow">LOCAL DATA HYGIENE</p>
-        <h1>Redact payloads before sharing</h1>
-        <p class="learn-intro">Secrets and personal data can appear in tool-call inputs, responses, and error details even when the schema itself contains none.</p>
-        <section class="learn-card">
-          <h2>Check for sensitive values</h2>
-          <ul>
-            <li>API keys, bearer credentials, and authorization headers.</li>
-            <li>Email addresses, IP addresses, UUIDs, phone numbers, and US social security numbers.</li>
-            <li>Values under keys such as password, secret, token, or api_key.</li>
-          </ul>
-          <p>Review the redacted output before sharing. Local processing avoids uploading pasted content, but it does not replace your own review.</p>
-        </section>
-        <a class="learn-action" href="/schema-diff/">Open the local redactor</a>
-      </div>
+      <article class="learn-content article">
+        <h1>That error log you're about to paste may hold your keys</h1>
+        <p class="learn-intro">Debugging data carries whatever the real request carried. Once it is in an issue or a chat, you can't reliably take it back.</p>
+
+        <figure>
+          <div class="pair">
+            <div class="window">
+              <p class="window-title">What you copied</p>
+              <pre><code>"customer": "Priya Sharma",
+"email": "<mark class="was">priya@example.com</mark>",
+"note": "Ships to 14 Lake Road",
+"Authorization": "<mark class="was">Bearer eyJhbGci…</mark>",
+"Cookie": "session=8f2c91aa",
+"error": "rejected key <mark class="was">sk-test_4eC39…</mark>"</code></pre>
+            </div>
+            <div class="window">
+              <p class="window-title">After redaction</p>
+              <pre><code>"customer": "<mark class="missed">Priya Sharma</mark>",
+"email": "<mark class="now">[REDACTED]</mark>",
+"note": "<mark class="missed">Ships to 14 Lake Road</mark>",
+"Authorization": "<mark class="now">[REDACTED]</mark>",
+"Cookie": "<mark class="missed">session=8f2c91aa</mark>",
+"error": "rejected key <mark class="now">[REDACTED]</mark>"</code></pre>
+            </div>
+          </div>
+          <figcaption>Green was removed. Yellow got through, and you have to remove it yourself.</figcaption>
+        </figure>
+
+        <h2>Where secrets hide</h2>
+        <ul>
+          <li><strong>Request headers</strong> logged along with a failed call.</li>
+          <li><strong>Error messages</strong> that repeat the key or token they rejected.</li>
+          <li><strong>Tool arguments and results</strong> holding real customer records.</li>
+          <li><strong>Retrieved chunks and traces</strong> that copy text from private documents.</li>
+        </ul>
+
+        <h2>What the redactor catches</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">Removed</th><th scope="col">Check for these yourself</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code> or <code>api_key</code></td><td>Other key names, such as <code>cookie</code> or <code>private_key</code></td></tr>
+            <tr><td>Bearer tokens, and keys starting <code>sk-</code>, <code>ghp_</code> (and other GitHub prefixes) or <code>AKIA</code></td><td>Other providers' key formats, such as Slack tokens</td></tr>
+            <tr><td>Email addresses, IP (v4) addresses, UUIDs, phone numbers, US social security numbers</td><td>Names, street addresses, account numbers, private business text</td></tr>
+          </tbody>
+        </table>
+
+        <h2>Share it safely</h2>
+        <ol class="stages">
+          <li>
+            <p><strong>Cut it down</strong></p>
+            <p>Keep only the part that shows the problem. What you don't paste can't leak.</p>
+          </li>
+          <li>
+            <p><strong>Redact it</strong></p>
+            <p>Paste the JSON into the <a href="/mcp-inspector/">inspector</a> and choose <strong>Copy redacted</strong>. It runs in your browser and nothing is uploaded.</p>
+          </li>
+          <li>
+            <p><strong>Read it once more</strong></p>
+            <p>Look for names, addresses, cookies and anything only your team should know. Replace them with made-up values that keep the same shape, so the bug still reproduces.</p>
+          </li>
+        </ol>
+        <p>The redactor needs a single JSON document. It can't read plain text logs or JSON Lines.</p>
+
+        <h2>If a secret already got out</h2>
+        <p>Deleting the message isn't enough, because someone or something may have copied it. Revoke the key, issue a new one, and check its usage for calls you don't recognise.</p>
+
+        <a class="learn-action" href="/mcp-inspector/">Redact JSON locally</a>
+      </article>
     </main>
   </body>
 </html>

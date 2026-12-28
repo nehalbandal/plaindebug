@@ -3,9 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Understand breaking and safe MCP tool schema changes." />
-    <title>Contract Diffs · PlainDebug Learn</title>
+    <meta name="description" content="How an MCP tool change breaks its callers, with a rename example, and how to catch it in a pull request check." />
+    <title>How an MCP tool change breaks its callers · PlainDebug Learn</title>
     <link rel="stylesheet" href="/learn/learn.css" />
+    <link rel="stylesheet" href="/learn/article.css" />
   </head>
   <body>
     <main class="learn-shell">
@@ -20,24 +21,178 @@
         </nav>
         <a class="learn-tool-link" href="/schema-diff/">Open Schema Diff</a>
       </header>
-      <div class="learn-content">
-        <p class="learn-eyebrow">MCP CONTRACTS</p>
-        <h1>Breaking vs. safe schema changes</h1>
-        <p class="learn-intro">A tools/list change is breaking when existing callers or agents can fail or behave differently after an update.</p>
-        <section class="learn-card">
-          <h2>Review carefully</h2>
+      <article class="learn-content article">
+        <h1>One renamed parameter can break your MCP tool's callers</h1>
+        <p class="learn-intro">Your server starts, your tests may still pass, and the failure shows up in someone else's call.</p>
+
+        <figure>
+          <div class="pair">
+            <div class="window">
+              <p class="window-title">Before</p>
+              <pre><code>search_docs({
+  <mark class="was">query</mark>: string   // required
+})</code></pre>
+            </div>
+            <div class="window">
+              <p class="window-title">After your change</p>
+              <pre><code>search_docs({
+  <mark class="now">search_query</mark>: string   // required
+})</code></pre>
+            </div>
+          </div>
+          <div class="call">
+            <p>A caller that hasn't changed still sends</p>
+            <pre><code>{ "name": "search_docs", "arguments": { "query": "refunds" } }</code></pre>
+            <p class="fail">Fails: <code>search_query</code> is missing</p>
+          </div>
+        </figure>
+
+        <h2>Who actually breaks</h2>
+        <p>An agent that reads <code>tools/list</code> fresh will often adapt. These don't:</p>
+        <ul>
+          <li>Code that builds <code>tools/call</code> requests itself.</li>
+          <li>Saved workflows and prompts that name the old parameter.</li>
+          <li>Clients still holding an older copy of your tool list.</li>
+        </ul>
+
+        <h2>Inputs and outputs break in opposite directions</h2>
+        <div class="pair">
+          <div class="flow">
+            <p class="flow-path"><span>Caller</span><span class="arrow">sends input to</span><span>Tool</span></p>
+            <p class="flow-rule">Breaks when the tool <strong>accepts less</strong>.</p>
+            <p>A new required input, a removed enum value, a tighter limit.</p>
+          </div>
+          <div class="flow">
+            <p class="flow-path"><span>Tool</span><span class="arrow">returns output to</span><span>Reader</span></p>
+            <p class="flow-rule">Breaks when the tool <strong>guarantees less</strong>.</p>
+            <p>A removed result field, or one that is no longer always there.</p>
+          </div>
+        </div>
+
+        <h2>What counts as breaking</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">Change</th><th scope="col">Verdict</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Tool or property removed or renamed</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>Required input added, with no default</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>Input type narrowed, such as <code>number</code> to <code>integer</code></td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>Input enum value removed</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>Result field no longer required</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>Tool or optional property added</td><td><span class="tag additive">Additive</span></td></tr>
+            <tr><td>Description reworded</td><td><span class="tag">Metadata</span></td></tr>
+          </tbody>
+        </table>
+
+        <h2>Catch it before you merge</h2>
+        <ol class="steps">
+          <li>
+            Save your tool list and commit it to your main branch.
+            <pre><code>npx @modelcontextprotocol/inspector --cli node server.js \
+  --method tools/list &gt; mcp/tools.json</code></pre>
+          </li>
+          <li>Copy <a href="https://github.com/nehalbandal/plaindebug/blob/master/.github/workflows/mcp-contract-gate.yml">the workflow file</a> into <code>.github/workflows/</code>.</li>
+          <li>When you change a tool, save the list again and commit it in the same pull request.</li>
+        </ol>
+        <p>For the rename above, the check fails and its log shows why:</p>
+        <figure class="window check">
+          <p class="window-title"><span class="tag breaking">Failed</span> Compare tools/list snapshots</p>
           <ul>
-            <li>Removing or renaming a tool or property.</li>
-            <li>Adding a required input without a compatible default.</li>
-            <li>Removing an enum value or changing the output structure.</li>
+            <li><span class="tag breaking">Breaking</span> Property removed: <code>query</code></li>
+            <li><span class="tag breaking">Breaking</span> Required property added: <code>search_query</code></li>
+            <li><span class="tag additive">Additive</span> No longer required: <code>query</code></li>
           </ul>
-        </section>
-        <section class="learn-card">
-          <h2>Usually additive, but still worth noting</h2>
-          <p>Adding optional properties, expanding enums, loosening accepted inputs, or revising descriptions can remain compatible, but may affect tool selection or downstream validation.</p>
-        </section>
+          <figcaption>Simplified from the real report, which also shows the path of each change.</figcaption>
+        </figure>
+        <p>A failed check doesn't block merging by itself. To block it, make <code>contract-diff</code> a required status check, and remove the workflow's <code>paths</code> filter so other pull requests aren't left waiting.</p>
+
+        <h2>A passing check isn't a guarantee</h2>
+        <p>The check compares the tool list you saved, so cover these another way:</p>
+        <table>
+          <thead>
+            <tr><th scope="col">It can't tell when</th><th scope="col">So also</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>A tool behaves differently but its schema is unchanged</td><td>Test what your tools actually return.</td></tr>
+            <tr><td>A new description leads an agent to pick another tool</td><td>Try the change with an agent.</td></tr>
+            <tr><td>A <code>pattern</code> changes, or something behind an external <code>$ref</code></td><td>Review those by hand.</td></tr>
+            <tr><td>You change a tool but don't save the list again</td><td>Make saving it part of every tool change.</td></tr>
+          </tbody>
+        </table>
+
+        <h2>When a change is flagged</h2>
+        <p>Breaking doesn't always mean wrong. It means a caller could fail, and you decide what to do about that.</p>
+        <dl class="choices">
+          <div>
+            <dt>You didn't mean to change it</dt>
+            <dd>Revert it. This is what the check is for.</dd>
+          </div>
+          <div>
+            <dt>You need the change, and callers depend on the old form</dt>
+            <dd>Make it in stages, as shown below.</dd>
+          </div>
+          <div>
+            <dt>Nobody depends on it, such as an unreleased tool</dt>
+            <dd>Say why in the pull request and merge. If the check is required, this needs someone allowed to bypass it. Later pull requests compare against the new tool list.</dd>
+          </div>
+        </dl>
+
+        <h2>Change it without breaking callers</h2>
+        <p>Add the new form first, and remove the old one only after callers have moved. Here is the opening rename done that way.</p>
+        <figure>
+          <div class="pair">
+            <div class="window">
+              <p class="window-title">Before</p>
+              <pre><code>search_docs({
+  query: string   // required
+})</code></pre>
+            </div>
+            <div class="window">
+              <p class="window-title">Safer change</p>
+              <pre><code>search_docs({
+  <mark class="now">search_query</mark>?: string
+  query?: string   // deprecated
+})</code></pre>
+            </div>
+          </div>
+          <div class="call works">
+            <p>The caller that hasn't changed still sends</p>
+            <pre><code>{ "name": "search_docs", "arguments": { "query": "refunds" } }</code></pre>
+            <p class="result">Works, and new callers can send <code>search_query</code></p>
+          </div>
+        </figure>
+        <p>Get there, then finish the rename:</p>
+        <ol class="stages">
+          <li>
+            <p><strong>Add the new name</strong> <span class="tag additive">Passes</span></p>
+            <p>Accept <code>query</code> and <code>search_query</code>, both optional in the schema. Your server rejects a call that has neither.</p>
+          </li>
+          <li>
+            <p><strong>Give callers time</strong></p>
+            <p>Mark <code>query</code> as deprecated in its description, announce a removal date, and watch whether it is still used.</p>
+          </li>
+          <li>
+            <p><strong>Remove the old name</strong> <span class="tag breaking">Flagged</span></p>
+            <p>Require <code>search_query</code>. The check still fails, and now you are breaking it on purpose.</p>
+          </li>
+        </ol>
+        <p>The same idea works for other changes:</p>
+        <table>
+          <thead>
+            <tr><th scope="col">Instead of</th><th scope="col">Do this</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Adding a required input</td><td>Make it optional and use a default in your server.</td></tr>
+            <tr><td>Removing an enum value or narrowing a type</td><td>Keep accepting the old one and convert it in your server.</td></tr>
+            <tr><td>Renaming or removing a result field</td><td>Return the old field alongside the new one.</td></tr>
+            <tr><td>Redesigning a tool</td><td>Add it under a new name, such as <code>search_docs_v2</code>, and retire the old one later.</td></tr>
+          </tbody>
+        </table>
+
+        <p>To see a rename flagged without installing anything, open Schema Diff and choose <strong>Load sample</strong>.</p>
         <a class="learn-action" href="/schema-diff/">Compare tool contracts locally</a>
-      </div>
+      </article>
     </main>
   </body>
 </html>

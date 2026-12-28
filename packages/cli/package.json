@@ -27,7 +27,7 @@
   },
   "type": "module",
   "bin": {
-    "plaindebug-diff": "./dist/index.js"
+    "plaindebug-diff": "dist/index.js"
   },
   "main": "./dist/index.js",
   "files": [

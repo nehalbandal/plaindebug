@@ -40,10 +40,8 @@ const categoryLabel: Record<ChangeCategory, string> = {
 };
 
 const automationSnippets = {
-  cli: `npm run build:core && npm run build:cli
-
-git show "origin/main:mcp/tools.json" |
-  node packages/cli/dist/index.js --out mcp-contract-diff.md - mcp/tools.json`,
+  cli: `git show "origin/main:mcp/tools.json" |
+  npx @plaindebug/cli --out mcp-contract-diff.md - mcp/tools.json`,
   github: `permissions:
   contents: read
 
@@ -54,11 +52,10 @@ steps:
   - uses: actions/setup-node@v7
     with:
       node-version: 22
-  - run: npm ci && npm run build:core && npm run build:cli
   - name: Compare tools/list
     run: |
       git show "origin/\${{ github.base_ref }}:mcp/tools.json" |
-        node packages/cli/dist/index.js --out mcp-contract-diff.md - mcp/tools.json
+        npx --yes @plaindebug/cli@0.1.0 --out mcp-contract-diff.md - mcp/tools.json
   - name: Append report to summary
     if: always()
     run: |
@@ -253,7 +250,7 @@ export default function App() {
             </button>
           </div>
           <p id="automation-summary" className="automation-summary">
-            Zero-network, local-only contract checks for PRs and pre-commit hooks, using the same redaction and breaking-change rules as this web UI.
+            Local-only contract checks for PRs and pre-commit hooks, using the same redaction and breaking-change rules as this web UI.
           </p>
           <div className="automation-tabs" role="group" aria-label="Automation example">
             <button

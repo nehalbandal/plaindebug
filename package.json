@@ -11,7 +11,9 @@
     "build:core": "npm run build --workspace=packages/core",
     "build:cli": "npm run build --workspace=packages/cli",
     "typecheck": "npm run build:core && npm run typecheck --workspaces --if-present",
-    "test": "npm run build:core && npm run test --workspaces --if-present",
+    "test": "npm run build:core && npm run test --workspaces --if-present && npm run test:scripts",
+    "test:scripts": "node --test scripts/*.test.mjs",
+    "check:publish": "node scripts/check-publish-folder.mjs",
     "build:all": "npm run build:core && npm run build:cli && npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-inspector && npm run build --workspace=apps/schema-diff && node scripts/assemble-worker-assets.mjs"
   }
 }

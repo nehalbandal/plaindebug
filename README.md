@@ -4,6 +4,41 @@ Local-first tools for AI developers: catch tool definition changes that break yo
 
 Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on any JSON.
 
+## Quick start
+
+Compare two snapshots of your tool definitions:
+
+```sh
+npx @plaindebug/cli baseline.json candidate.json
+```
+
+It exits `1` when a change would break callers, such as a removed tool or a newly required input.
+
+### 1. Save your tool list
+
+For an MCP server, the official [MCP Inspector](https://github.com/modelcontextprotocol/inspector) can write it to a file. Replace `node server.js` with the command that starts your server:
+
+```sh
+mkdir -p mcp
+npx @modelcontextprotocol/inspector --cli node server.js --method tools/list > mcp/tools.json
+```
+
+For a server reached by URL:
+
+```sh
+npx @modelcontextprotocol/inspector --cli https://example.com/mcp --transport http --method tools/list > mcp/tools.json
+```
+
+In Windows PowerShell, `>` saves a file that cannot be read as JSON. Create the `mcp` folder, then wrap the command: `cmd /c "npx ... > mcp/tools.json"`.
+
+Commit `mcp/tools.json` to your main branch.
+
+### 2. Check every pull request
+
+Copy [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) into your repository's `.github/workflows/` folder. When you change your tools, save the list again and commit it with your change. The check fails if the change is breaking.
+
+## What's here
+
 | Use it as | Where |
 | --- | --- |
 | Website: schema diff and redactor | [`apps/schema-diff`](./apps/schema-diff) |

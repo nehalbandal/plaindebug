@@ -12,7 +12,7 @@ import {
 
 const usage = `Usage: plaindebug-diff [options] <baseline.json|-> <candidate.json|->
 
-Compare MCP tools/list JSON locally.
+Compare MCP, OpenAI or Anthropic tool definitions locally.
 
 Options:
   --fail-on <breaking|none>  Exit 1 for breaking changes (default: breaking)

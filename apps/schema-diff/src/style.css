@@ -543,7 +543,7 @@ footer { font-size: 11px; }
   max-height: 39vh;
   overflow: auto;
   margin: 10px 0;
-  padding: 13px 3rem 13px 13px;
+  padding: 13px 4rem 13px 13px;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   color: #dbeafe;
@@ -554,7 +554,7 @@ footer { font-size: 11px; }
 .automation-code-copy {
   position: absolute;
   top: 17px;
-  right: 8px;
+  right: 24px;
   display: grid;
   width: 30px;
   height: 28px;

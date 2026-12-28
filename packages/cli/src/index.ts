@@ -10,7 +10,7 @@ import {
   type JsonValue,
 } from '@plaindebug/core';
 
-const usage = `Usage: agent-devtools-diff [options] <baseline.json|-> <candidate.json|->
+const usage = `Usage: plaindebug-diff [options] <baseline.json|-> <candidate.json|->
 
 Compare MCP tools/list JSON locally.
 

@@ -12,7 +12,7 @@ const workspaceCliPath = fileURLToPath(
 );
 
 function createFixtures(t, baseline, candidate) {
-  const directory = mkdtempSync(join(tmpdir(), 'agent-devtools-cli-'));
+  const directory = mkdtempSync(join(tmpdir(), 'plaindebug-cli-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const baselinePath = join(directory, 'baseline.json');
   const candidatePath = join(directory, 'candidate.json');
@@ -149,7 +149,7 @@ test('help prints usage without requiring input paths', () => {
   const result = runCli(['--help']);
 
   assert.equal(result.status, 0);
-  assert.match(result.stdout, /Usage: agent-devtools-diff/);
+  assert.match(result.stdout, /Usage: plaindebug-diff/);
   assert.equal(result.stderr, '');
 });
 
@@ -159,5 +159,5 @@ test('runs correctly through the installed workspace package symlink', () => {
   });
 
   assert.equal(result.status, 0);
-  assert.match(result.stdout, /Usage: agent-devtools-diff/);
+  assert.match(result.stdout, /Usage: plaindebug-diff/);
 });

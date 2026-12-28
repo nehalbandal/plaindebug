@@ -1,10 +1,17 @@
 # PlainDebug
 
-PlainDebug is a zero-upload umbrella for local-first tools that help developers inspect and improve AI-agent workflows.
+Local-first tools for people who build MCP servers: catch breaking tool changes, and strip secrets from payloads before you share them. No uploads, no account.
 
-The MCP Payload Inspector and Schema Diff & Redactor live in [`apps/mcp-debugger`](./apps/mcp-debugger) and [`apps/schema-diff`](./apps/schema-diff). The `apps/web` workspace is the landing page for the umbrella.
+| Use it as | Where |
+| --- | --- |
+| Website: schema diff and redactor | [`apps/schema-diff`](./apps/schema-diff) |
+| Website: payload inspector | [`apps/mcp-inspector`](./apps/mcp-inspector) |
+| Command line | [`packages/cli`](./packages/cli) |
+| GitHub Actions PR check | [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) |
 
-## Local Development and Deployment
+The shared comparison and redaction logic is in [`packages/core`](./packages/core), and the landing page is in [`apps/web`](./apps/web).
+
+## Local development
 
 From the repository root:
 
@@ -13,16 +20,20 @@ npm install
 npm run dev
 ```
 
-This starts the landing page and utility apps together; open `http://localhost:5173`. The apps are available at `/mcp-inspector/` and `/schema-diff/`. To build all apps into the root Worker’s static-assets directory, run:
+Open `http://localhost:5173`. The tools are at `/schema-diff/` and `/mcp-inspector/`.
 
 ```bash
+npm test
+npm run typecheck
 npm run build:all
 ```
 
-For a Cloudflare Workers Git deployment, configure the repository root as the project root, set the build command to `npm run build:all`, and set the deploy command to:
+## Deployment
+
+For a Cloudflare Workers Git deployment, set the project root to the repository root, the build command to `npm run build:all`, and the deploy command to:
 
 ```bash
 npx wrangler deploy --config ./wrangler.jsonc
 ```
 
-The root Worker config publishes `./dist`. Do not configure Cloudflare to publish `apps/web/dist`; that directory contains only the landing page. After the build, verify `dist/mcp-inspector/index.html` exists before deploying.
+This publishes `./dist`, which holds the landing page and both tools. Do not publish `apps/web/dist`, which holds only the landing page.

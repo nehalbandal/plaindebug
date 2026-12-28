@@ -1,4 +1,4 @@
-# `agent-devtools-diff`
+# `plaindebug-diff`
 
 Compare two MCP `tools/list` JSON snapshots locally. Build the workspace CLI first:
 

@@ -4,6 +4,8 @@ Local-first tools for AI developers: catch tool definition changes that break yo
 
 Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on any JSON.
 
+![A pull request check log showing that the echo tool was removed, a breaking change](docs/images/breaking-change-log.png)
+
 ## Quick start
 
 Compare two snapshots of your tool definitions:
@@ -36,6 +38,10 @@ Commit `mcp/tools.json` to your main branch.
 ### 2. Check every pull request
 
 Copy [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) into your repository's `.github/workflows/` folder. When you change your tools, save the list again and commit it with your change. The check fails if the change is breaking.
+
+![A pull request with the failed contract check](docs/images/pull-request-failed-check.png)
+
+A failed check does not block merging by itself. To block it, add `contract-diff` as a required status check in your branch protection rules. The workflow only runs when the files in its `paths` filter change, so remove that filter first; otherwise other pull requests wait on a check that never runs.
 
 ## What's here
 

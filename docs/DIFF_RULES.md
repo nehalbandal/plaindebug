@@ -30,7 +30,10 @@ A new rule must be decided for both directions.
 | Property removed | breaking | breaking |
 | Optional property added | additive | additive |
 | Required property added | breaking | additive |
+| Required property added with a `default` | additive | additive |
 | Existing property becomes required | breaking | additive |
+| Property with a `default` becomes required | additive | additive |
+| `default` removed from a required property | breaking | not interpreted |
 | Property no longer required | additive | breaking |
 | Type narrowed (`number` to `integer`) | breaking | additive |
 | Type widened (`integer` to `number`) | additive | breaking |
@@ -40,11 +43,42 @@ A new rule must be decided for both directions.
 | `enum` removed entirely | additive | additive |
 | `additionalProperties` becomes `false` | breaking | not interpreted |
 | `additionalProperties: false` lifted | additive | not interpreted |
+| `additionalProperties` becomes a schema | breaking | not interpreted |
+| `additionalProperties` schema lifted | additive | not interpreted |
+| Limit or `pattern` added, or limit tightened | breaking | additive |
+| Limit or `pattern` removed, or limit loosened | additive | additive |
+| `type` added to an untyped schema | breaking | additive |
+| `type` removed | additive | breaking |
+| `format` swapped for another | breaking, unless it only widens (`uri` to `uri-reference`, `int32` to `int64`) | additive |
+| `anyOf` / `oneOf` option removed | breaking | additive |
+| `anyOf` / `oneOf` option added | additive | breaking |
+| `anyOf` / `oneOf` added to a schema with nothing to wrap, or beside other rules | breaking | additive |
+| `anyOf` / `oneOf` removed in that same case | additive | breaking |
+| `inputSchema`, `input_schema` or `parameters` removed from a tool | breaking | n/a |
 | `outputSchema` removed | n/a | breaking |
+
+Limits are `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`, `multipleOf`, `uniqueItems` and `format`.
+
+## References
+
+Local `$ref`s (`#/...` and named anchors such as `#User`) are written out in full on both sides before comparing, so moving a schema into `$defs` is not a change. Each tool's `inputSchema` or `outputSchema` resolves against itself. Not expanded: recursive references, external URLs, and a schema needing more than 1000 expansions, which is compared as written.
+
+## Combined schemas
+
+The parts of `allOf` are joined into one schema before comparing: properties and `required` are combined, and the stricter type, `enum` and limit win. `allOf` is left as written when one schema cannot say the same thing, for example two different `pattern`s, or `additionalProperties: false` beside properties added by another part.
+
+## Matching
+
+- **Tools** are matched by name, so reordering is not a change. The name is `name`, or `function.name` (OpenAI), or `type` for built-in tools. This applies to a `tools` array and to a bare top-level array of tools. If two tools share a name, the array is compared by position.
+- **`anyOf` / `oneOf` options** are matched by content, then by `type`, `$ref`, `const`, `title` and tag properties. `{ type: 'string' }` against `anyOf: [string, null]` counts as one option added.
 
 ## Decisions
 
 - **New output `enum` values do not block** (decided 2026-12-28). A reader may or may not break, and "Stop" is reserved for breakage we are sure of. Removing the whole output `enum` follows the same reasoning.
+- **A required input with a `default` does not block**, as the problem statement says.
+- **Loosening an output limit does not block**, for the same reason as output `enum` values.
+- **Adding `type: "object"`** to a tool's input schema or next to `properties` is not a restriction.
+- **Nothing under `default`, `examples`, `example`, `const`, `_meta` or `annotations`** is read as a rule.
 - **A missing `required` or `properties` means empty**, so adding the first one is compared item by item.
 - **`integer` is a subset of `number`.**
 - **Keywords are only keywords outside `properties`.** A property may be named `required`, `enum` or `outputSchema`.
@@ -55,11 +89,9 @@ Observed on 2026-12-28. Each is a candidate fix; write the failing test first.
 
 | Change | Reported as today |
 | --- | --- |
-| New required input that has a `default` | breaking (the problem statement only blocks inputs without one) |
-| `maxLength` or `pattern` added, `minimum` raised | metadata |
-| `type` added to an untyped property | metadata |
-| An `anyOf` option removed (compared by position) | metadata |
-| `additionalProperties` changed to a schema | metadata |
-| `inputSchema` removed from a tool | metadata |
-| OpenAI-style tools (`function.name`) reordered | noise: compared by position, not name |
-| A bare top-level array of tools reordered | noise: only arrays under a `tools` key are matched by name |
+| `pattern` changed to another one | metadata (which is stricter cannot be decided reliably) |
+| `not` changes | not judged by direction |
+| Changes behind an external `$ref` | only the `$ref` text is compared |
+| Changes inside an `allOf` that cannot be joined | judged part by part, by position |
+
+The first three were left on purpose (decided 2026-12-28) until someone needs them.

@@ -227,3 +227,210 @@ test('reports reopening a schema to extra properties as additive', () => {
     assert.deepEqual(found(closed, after), ['additive: Extra properties now allowed']);
   }
 });
+
+const input = (before, after) => found(tool({ inputSchema: before }), tool({ inputSchema: after }));
+const field = (schema, required = []) => ({ type: 'object', properties: { a: schema }, required });
+const blocks = (changes) => changes.filter((change) => change.startsWith('breaking'));
+
+test('does not block a required input that has a default', () => {
+  const plain = { type: 'string' };
+  const defaulted = { type: 'string', default: 'x' };
+  const none = { type: 'object', properties: {} };
+
+  assert.deepEqual(input(none, field(defaulted, ['a'])), ['additive: Required property added with default: a']);
+  assert.deepEqual(input(field(defaulted), field(defaulted, ['a'])), ['additive: Newly required with default: a']);
+  assert.deepEqual(blocks(input(field(plain), field(plain, ['a']))), ['breaking: Newly required: a']);
+  assert.deepEqual(blocks(input(field(defaulted, ['a']), field(plain, ['a']))), ['breaking: Default removed from required input: a']);
+});
+
+test('judges added and tightened limits', () => {
+  const string = (extra) => field({ type: 'string', ...extra });
+  assert.deepEqual(input(string({}), string({ maxLength: 5 })), ['breaking: Limit added: maxLength']);
+  assert.deepEqual(input(string({}), string({ pattern: '^a' })), ['breaking: Limit added: pattern']);
+  assert.deepEqual(input(string({ minimum: 1 }), string({ minimum: 2 })), ['breaking: Limit tightened: minimum']);
+  assert.deepEqual(input(string({ maxItems: 9 }), string({ maxItems: 2 })), ['breaking: Limit tightened: maxItems']);
+  assert.deepEqual(input(string({ minimum: 2 }), string({ minimum: 1 })), ['additive: Limit loosened: minimum']);
+  assert.deepEqual(input(string({ maxLength: 5 }), string({})), ['additive: Limit removed: maxLength']);
+  assert.deepEqual(input(string({ pattern: '^a' }), string({ pattern: '^b' })), ['metadata: Value changed']);
+  assert.deepEqual(blocks(output(string({}), string({ maxLength: 5 }))), []);
+  assert.deepEqual(blocks(output(string({ maxLength: 5 }), string({}))), []);
+});
+
+test('judges a type being added or removed', () => {
+  assert.deepEqual(input(field({}), field({ type: 'string' })), ['breaking: Accepted type restricted']);
+  assert.deepEqual(input(field({ type: 'string' }), field({})), ['additive: Accepted type no longer restricted']);
+  assert.deepEqual(blocks(output(field({}), field({ type: 'string' }))), []);
+  assert.deepEqual(blocks(output(field({ type: 'string' }), field({}))), ['breaking: Output type no longer guaranteed']);
+  assert.deepEqual(blocks(input({ properties: {} }, { type: 'object', properties: {} })), []);
+  assert.deepEqual(blocks(input(field({ default: {} }), field({ default: { type: 'x', maximum: 1 } }))), []);
+});
+
+test('matches anyOf options by content rather than position', () => {
+  const union = (...anyOf) => field({ anyOf });
+  const text = { type: 'string' };
+  const number = { type: 'number' };
+  const nothing = { type: 'null' };
+
+  assert.deepEqual(input(union(text, number), union(number, text)), []);
+  assert.deepEqual(input(union(text, number, nothing), union(number, nothing)), ['breaking: Accepted option removed']);
+  assert.deepEqual(input(union(text), union(nothing, text)), ['additive: Accepted option added']);
+  assert.deepEqual(input(union({ type: 'integer' }), union(number)), ['additive: Accepted type expanded']);
+  assert.deepEqual(input(union(text, { ...number, maximum: 9 }), union({ ...number, maximum: 5 }, text)), ['breaking: Limit tightened: maximum']);
+  assert.deepEqual(blocks(output(union(text), union(text, nothing))), ['breaking: Output option added']);
+  assert.deepEqual(blocks(output(union(text, nothing), union(text))), []);
+});
+
+test('judges additionalProperties changing to or from a schema', () => {
+  const open = { type: 'object', properties: {} };
+  const typed = { ...open, additionalProperties: { type: 'string' } };
+
+  assert.deepEqual(input(open, typed), ['breaking: Extra properties now restricted']);
+  assert.deepEqual(input(typed, open), ['additive: Extra properties no longer restricted']);
+  assert.deepEqual(input({ ...open, additionalProperties: false }, typed), ['additive: Extra properties now allowed']);
+});
+
+test('blocks removing an input schema', () => {
+  for (const key of ['inputSchema', 'input_schema', 'parameters']) {
+    assert.deepEqual(found(tool({ [key]: { type: 'object' } }), tool({})), ['breaking: Input schema removed']);
+  }
+});
+
+test('matches OpenAI-style tools and bare tool arrays by name', () => {
+  const openai = (name, properties = {}) => ({ type: 'function', function: { name, parameters: { type: 'object', properties } } });
+  const mcp = (name) => ({ name, inputSchema: { type: 'object' } });
+
+  for (const wrap of [(tools) => ({ tools }), (tools) => tools]) {
+    assert.deepEqual(found(wrap([openai('a'), openai('b')]), wrap([openai('b'), openai('a')])), []);
+    assert.deepEqual(found(wrap([mcp('a'), mcp('b')]), wrap([mcp('b'), mcp('a')])), []);
+    assert.deepEqual(found(wrap([openai('a'), openai('b')]), wrap([openai('b')])), ['breaking: Tool removed: a']);
+    assert.deepEqual(
+      found(wrap([openai('a', { q: { type: 'string' } }), { type: 'web_search' }]), wrap([{ type: 'web_search' }, openai('a')])),
+      ['breaking: Property removed: q'],
+    );
+  }
+});
+
+const user = { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] };
+const withUser = (schema, $defs) => ({ type: 'object', properties: { user: schema }, ...($defs ? { $defs } : {}) });
+const ref = { $ref: '#/$defs/User' };
+
+test('follows local $ref, so moving a schema into $defs is not a change', () => {
+  assert.deepEqual(input(withUser(user), withUser(ref, { User: user })), []);
+  assert.deepEqual(input(withUser(ref, { User: user }), withUser(user)), []);
+  assert.deepEqual(found(withUser(user), { ...withUser({ $ref: '#/definitions/User' }), definitions: { User: user } }), []);
+  assert.deepEqual(input(withUser(user), withUser(ref, { User: user, Unused: { type: 'string' } })), ['metadata: Key added: $defs']);
+});
+
+test('judges changes made behind a $ref in the direction of its schema', () => {
+  const limited = { type: 'object', properties: { id: { type: 'string', maxLength: 1 } }, required: ['id'] };
+  assert.deepEqual(input(withUser(user), withUser(ref, { User: limited })), ['breaking: Limit added: maxLength']);
+  assert.deepEqual(input(withUser(ref, { User: user }), withUser(ref, { User: limited })), ['breaking: Limit added: maxLength']);
+  assert.deepEqual(blocks(output(withUser(ref, { User: user }), withUser(ref, { User: limited }))), []);
+});
+
+test('keeps keys written next to a $ref', () => {
+  const extended = { ...ref, properties: { age: { type: 'number' } }, required: ['age'] };
+  const inline = { type: 'object', properties: { ...user.properties, age: { type: 'number' } }, required: ['id', 'age'] };
+  assert.deepEqual(input(withUser(inline), withUser(extended, { User: user })), []);
+});
+
+test('copes with recursive, missing and repeatedly nested references', () => {
+  const node = (extra) => ({ type: 'object', properties: { next: { $ref: '#/$defs/Node' }, ...extra } });
+  const tree = (extra) => ({ $ref: '#/$defs/Node', $defs: { Node: node(extra) } });
+  assert.deepEqual(input(tree(), tree()), []);
+  assert.ok(input(tree({ v: { type: 'string' } }), tree()).includes('breaking: Property removed: v'));
+  assert.deepEqual(input({ $ref: '#/$defs/Gone' }, { $ref: 'https://example.com/s.json' }), ['metadata: Value changed']);
+
+  // Each level refers to the next twice, which would double in size 40 times.
+  const nested = (leaf) => ({
+    $ref: '#/$defs/d0',
+    $defs: Object.fromEntries(Array.from({ length: 41 }, (_, i) => [`d${i}`, i === 40 ? leaf : {
+      properties: { a: { $ref: `#/$defs/d${i + 1}` }, b: { $ref: `#/$defs/d${i + 1}` } },
+    }])),
+  });
+  assert.deepEqual(input(nested({ type: 'string' }), nested({ type: 'number' })), ['breaking: Accepted type narrowed']);
+});
+
+test('judges multipleOf, uniqueItems and format', () => {
+  const number = (extra) => field({ type: 'number', ...extra });
+  assert.deepEqual(input(number({}), number({ multipleOf: 5 })), ['breaking: Limit added: multipleOf']);
+  assert.deepEqual(input(number({ multipleOf: 2 }), number({ multipleOf: 4 })), ['breaking: Limit tightened: multipleOf']);
+  assert.deepEqual(input(number({ multipleOf: 2 }), number({ multipleOf: 3 })), ['breaking: Limit tightened: multipleOf']);
+  assert.deepEqual(input(number({ multipleOf: 0.3 }), number({ multipleOf: 0.1 })), ['additive: Limit loosened: multipleOf']);
+  assert.deepEqual(input(number({}), number({ uniqueItems: true })), ['breaking: Limit added: uniqueItems']);
+  assert.deepEqual(input(number({ uniqueItems: true }), number({ uniqueItems: false })), ['additive: Limit removed: uniqueItems']);
+  assert.deepEqual(blocks(input(number({}), number({ uniqueItems: false }))), []);
+  assert.deepEqual(input(number({}), number({ format: 'email' })), ['breaking: Limit added: format']);
+  assert.deepEqual(input(number({ format: 'email' }), number({})), ['additive: Limit removed: format']);
+});
+
+test('judges anyOf and oneOf appearing or disappearing', () => {
+  const text = { type: 'string', description: 'd' };
+  const nullable = { anyOf: [{ type: 'string' }, { type: 'null' }], description: 'd' };
+
+  assert.deepEqual(input(field(text), field(nullable)), ['additive: Accepted option added']);
+  assert.deepEqual(input(field(nullable), field(text)), ['breaking: Accepted option removed']);
+  assert.deepEqual(blocks(output(field(text), field(nullable))), ['breaking: Output option added']);
+  assert.deepEqual(input(field(text), field({ anyOf: [{ type: 'number' }], description: 'd' })), ['breaking: Accepted type narrowed']);
+
+  assert.deepEqual(input(field({}), field({ anyOf: [{ type: 'string' }] })), ['breaking: Accepted options restricted']);
+  assert.deepEqual(input(field({ type: 'string' }), field({ type: 'string', oneOf: [{ maxLength: 1 }] })), ['breaking: Accepted options restricted']);
+  assert.deepEqual(input(field({ oneOf: [{ type: 'string' }] }), field({})), ['additive: Accepted options no longer restricted']);
+  assert.deepEqual(input(field({ anyOf: [text] }), field({ oneOf: [text] })), []);
+});
+
+test('still compares definitions that could not be written out in place', () => {
+  const defs = (type, extra = {}) => ({ ...extra, $defs: { User: { properties: { id: { type } } } } });
+  // A file of definitions only, and a reference by anchor, which is not followed.
+  for (const extra of [{}, { $ref: '#User' }]) {
+    assert.deepEqual(input(defs('string', extra), defs('number', extra)), ['breaking: Accepted type narrowed']);
+  }
+});
+
+test('judges a swapped format by whether the old values still fit', () => {
+  const format = (name) => field({ type: 'string', format: name });
+  assert.deepEqual(input(format('email'), format('date')), ['breaking: Limit tightened: format']);
+  assert.deepEqual(input(format('uri-reference'), format('uri')), ['breaking: Limit tightened: format']);
+  assert.deepEqual(input(format('uri'), format('uri-reference')), ['additive: Limit loosened: format']);
+  assert.deepEqual(input(format('int32'), format('int64')), ['additive: Limit loosened: format']);
+  assert.deepEqual(blocks(output(format('email'), format('date'))), []);
+});
+
+test('follows a $ref to a named anchor', () => {
+  for (const anchor of [{ $anchor: 'User' }, { $id: '#User' }]) {
+    const anchored = (schema) => withUser({ $ref: '#User' }, { Person: { ...schema, ...anchor } });
+    assert.deepEqual(input(withUser(user), anchored(user)), []);
+    assert.deepEqual(input(anchored(user), anchored({ ...user, properties: {}, required: [] })), [
+      'breaking: Property removed: id', 'additive: No longer required: id',
+    ]);
+  }
+});
+
+test('reads the parts of allOf as one schema', () => {
+  const described = { allOf: [ref], description: 'd' };
+  assert.deepEqual(input(withUser({ ...user, description: 'd' }), withUser(described, { User: user })), []);
+
+  const age = { properties: { age: { type: 'number' } }, required: ['age'] };
+  const joined = { type: 'object', properties: { ...user.properties, ...age.properties }, required: ['id', 'age'] };
+  assert.deepEqual(input(withUser(joined), withUser({ allOf: [user, age] })), []);
+  assert.deepEqual(input(withUser(user), withUser({ allOf: [user, age] })), ['breaking: Required property added: age']);
+
+  const text = (...allOf) => field({ allOf });
+  assert.deepEqual(input(text({ type: 'string' }), text({ type: 'string' }, { maxLength: 1 })), ['breaking: Limit added: maxLength']);
+  assert.deepEqual(input(field({ type: 'number', maximum: 5 }), text({ type: 'integer', maximum: 9 }, { type: 'number', maximum: 5 })), [
+    'breaking: Accepted type narrowed',
+  ]);
+});
+
+test('leaves allOf as written when its parts cannot be joined', () => {
+  const conflicts = [
+    [{ pattern: 'a' }, { pattern: 'b' }],
+    [{ type: 'string' }, { type: 'number' }],
+    // additionalProperties only sees the properties written beside it.
+    [{ properties: { a: {} }, additionalProperties: false }, { properties: { b: {} } }],
+  ];
+  for (const allOf of conflicts) {
+    assert.deepEqual(input(field({ allOf }), field({ allOf })), []);
+    assert.ok(input(field({}), field({ allOf })).includes('metadata: Key added: allOf'));
+  }
+});

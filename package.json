@@ -6,11 +6,12 @@
   ],
   "scripts": {
     "dev": "npm run build:core && node scripts/dev.mjs",
-    "dev:debugger": "npm run build:core && npm --workspace=apps/mcp-debugger run dev",
+    "dev:inspector": "npm run build:core && npm --workspace=apps/mcp-inspector run dev",
     "dev:schema-diff": "npm run build:core && npm --workspace=apps/schema-diff run dev",
     "build:core": "npm run build --workspace=packages/core",
     "build:cli": "npm run build --workspace=packages/cli",
     "typecheck": "npm run build:core && npm run typecheck --workspaces --if-present",
-    "build:all": "npm run build:core && npm run build:cli && npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-debugger && npm run build --workspace=apps/schema-diff && node scripts/assemble-worker-assets.mjs"
+    "test": "npm run build:core && npm run test --workspaces --if-present",
+    "build:all": "npm run build:core && npm run build:cli && npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-inspector && npm run build --workspace=apps/schema-diff && node scripts/assemble-worker-assets.mjs"
   }
 }

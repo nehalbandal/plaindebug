@@ -1,5 +1,5 @@
 {
-  "name": "@plaindebug/mcp-debugger",
+  "name": "@plaindebug/mcp-inspector",
   "private": true,
   "version": "0.0.0",
   "type": "module",

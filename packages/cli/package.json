@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "bin": {
-    "agent-devtools-diff": "./dist/index.js"
+    "plaindebug-diff": "./dist/index.js"
   },
   "main": "./dist/index.js",
   "files": [

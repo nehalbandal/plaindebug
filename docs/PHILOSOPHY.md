@@ -1,6 +1,6 @@
-# Product Philosophy: `agent-devtools`
+# Product Philosophy: PlainDebug
 
-> **Our Wedge:** While others build sprawling suites, daemons, and hosted gateways, `agent-devtools` wins by being the **fastest, safest, and lowest-friction utility** for MCP contract safety and payload hygiene.
+> **Our Wedge:** While others build sprawling suites, daemons, and hosted gateways, PlainDebug wins by being the **fastest, safest, and lowest-friction utility** for MCP contract safety and payload hygiene.
 
 We don't compete on having the most features. Anyone can generate code quickly now. We compete on **trust, clarity, and how little we ask of the user**.
 

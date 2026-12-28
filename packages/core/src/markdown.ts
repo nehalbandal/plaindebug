@@ -37,7 +37,7 @@ export function formatMarkdownSummary(
     ...rows,
     '',
     '---',
-    '*Generated locally (zero uploads) with [agent-devtools](https://plaindebug.com/schema-diff/)*',
+    '*Generated locally (zero uploads) with [PlainDebug](https://plaindebug.com/schema-diff/)*',
   ].join('\n');
 
   return redactText(markdown, { includePii: options.includePii ?? true }).value;

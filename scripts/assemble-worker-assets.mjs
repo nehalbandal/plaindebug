@@ -9,11 +9,10 @@ await mkdir(resolve(output, 'mcp-inspector'), { recursive: true });
 await mkdir(resolve(output, 'schema-diff'), { recursive: true });
 await cp(resolve(root, 'apps/web/dist'), output, { recursive: true });
 await cp(
-  resolve(root, 'apps/mcp-debugger/dist'),
+  resolve(root, 'apps/mcp-inspector/dist'),
   resolve(output, 'mcp-inspector'),
   { recursive: true },
 );
-await rm(resolve(output, 'mcp-inspector', '_headers'), { force: true });
 await cp(
   resolve(root, 'apps/schema-diff/dist'),
   resolve(output, 'schema-diff'),

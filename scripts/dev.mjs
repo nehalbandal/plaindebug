@@ -17,7 +17,7 @@ const servers = [
     ],
   },
   {
-    cwd: resolve(root, 'apps/mcp-debugger'),
+    cwd: resolve(root, 'apps/mcp-inspector'),
     args: [
       '--host',
       '127.0.0.1',

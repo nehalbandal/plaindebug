@@ -18,6 +18,6 @@ All analysis and redaction run in the browser. The app does not intentionally up
 From the monorepo root:
 
 ```bash
-npm run dev:debugger
-npm --workspace=apps/mcp-debugger run build
+npm run dev:inspector
+npm --workspace=apps/mcp-inspector run build
 ```

@@ -1,4 +1,4 @@
-# Why We Are Building This (`agent-devtools`)
+# Why We Are Building This (PlainDebug)
 
 ## 1. The Big Idea
 When teams connect AI helpers to their software using MCP, two quiet mistakes break things or create risk:

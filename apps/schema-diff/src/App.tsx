@@ -414,7 +414,7 @@ export default function App() {
             checked={includePii}
             onChange={(event) => setIncludePii(event.target.checked)}
           />
-          Also redact email, IPv4 &amp; UUID
+          Also redact personal data &amp; IDs
         </label>
         <span className="redaction-count">
           {redactionCount} {redactionCount === 1 ? 'redaction' : 'redactions'} found

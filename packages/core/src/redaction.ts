@@ -7,6 +7,8 @@ import type {
 } from './types.ts';
 
 const sensitiveKeyPattern = /password|passwd|secret|token|authorization|apikey/;
+// "max_tokens" and "tokenCount" measure usage. A singular "token" or "access_token" does not.
+const tokenCountKeyPattern = /tokens|token(count|limit|budget)/;
 const credentialPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
   { category: 'Bearer token', pattern: /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi },
   { category: 'API key', pattern: /\bsk-[A-Za-z0-9_-]{8,}\b/g },
@@ -17,6 +19,11 @@ const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
   { category: 'Email', pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { category: 'UUID', pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
   { category: 'IPv4 address', pattern: /\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
+  { category: 'US SSN', pattern: /(?<![\w-])(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g },
+  // Phone numbers need a "+" country code or North American separators, so that
+  // timestamps and numeric IDs are left alone.
+  { category: 'Phone number', pattern: /(?<![\w+])\+[1-9](?:[ .()-]{0,2}\d){7,14}(?![ .()-]{0,2}\d|\w)/g },
+  { category: 'Phone number', pattern: /(?<![\w+.-])(?:1[ .-])?(?:\([2-9]\d{2}\) ?\d{3}[ .-]|[2-9]\d{2}([ .-])\d{3}(?:\1|-))\d{4}(?![\w-]|\.\d)/g },
 ];
 const categories: RedactionCategory[] = [
   'Sensitive field',
@@ -25,6 +32,8 @@ const categories: RedactionCategory[] = [
   'Email',
   'IPv4 address',
   'UUID',
+  'US SSN',
+  'Phone number',
 ];
 
 type Counts = Partial<Record<RedactionCategory, number>>;
@@ -70,13 +79,26 @@ function redactString(value: string, patterns: typeof credentialPatterns, counts
   return output;
 }
 
+function isSensitiveField(key: string, value: JsonValue) {
+  // A tokenizer is a model setting, not a credential.
+  const name = key.replace(/[^a-z]/gi, '').toLowerCase().replace(/tokenizer/g, '');
+  if (!sensitiveKeyPattern.test(name)) return false;
+  if (!tokenCountKeyPattern.test(name) || /password|passwd|secret|authorization|apikey/.test(name)) return true;
+
+  // Counts are numbers. Keep their breakdowns and schema definitions readable too.
+  if (value === null || typeof value === 'number' || typeof value === 'boolean') return false;
+  if (typeof value !== 'object' || Array.isArray(value)) return true;
+  const isNumericSchema = typeof value.type === 'string' && /^(integer|number)$/.test(value.type);
+  return !(isNumericSchema || name.endsWith('details'));
+}
+
 function redactValue(value: JsonValue, patterns: typeof credentialPatterns, counts: Counts): JsonValue {
   if (typeof value === 'string') return redactString(value, patterns, counts);
   if (Array.isArray(value)) return value.map((item) => redactValue(item, patterns, counts));
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, child]) => {
-        if (sensitiveKeyPattern.test(key.replace(/[^a-z]/gi, '').toLowerCase())) {
+        if (isSensitiveField(key, child)) {
           const previousCount = countTotal(counts);
           countPatternMatches(child, patterns, counts);
           if (countTotal(counts) === previousCount) increment(counts, 'Sensitive field');

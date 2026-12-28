@@ -33,7 +33,7 @@
 "email": "<mark class="was">priya@example.com</mark>",
 "note": "Ships to 14 Lake Road",
 "Authorization": "<mark class="was">Bearer eyJhbGci…</mark>",
-"Cookie": "session=8f2c91aa",
+"Cookie": "<mark class="was">session=8f2c91aa</mark>",
 "error": "rejected key <mark class="was">sk-test_4eC39…</mark>"</code></pre>
             </div>
             <div class="window">
@@ -42,7 +42,7 @@
 "email": "<mark class="now">[REDACTED]</mark>",
 "note": "<mark class="missed">Ships to 14 Lake Road</mark>",
 "Authorization": "<mark class="now">[REDACTED]</mark>",
-"Cookie": "<mark class="missed">session=8f2c91aa</mark>",
+"Cookie": "<mark class="now">[REDACTED]</mark>",
 "error": "rejected key <mark class="now">[REDACTED]</mark>"</code></pre>
             </div>
           </div>
@@ -63,7 +63,8 @@
             <tr><th scope="col">Removed</th><th scope="col">Check for these yourself</th></tr>
           </thead>
           <tbody>
-            <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code> or <code>api_key</code></td><td>Other key names, such as <code>cookie</code> or <code>private_key</code></td></tr>
+            <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code>, <code>api_key</code>, <code>private_key</code> or <code>passphrase</code>, or ending in <code>_PASS</code></td><td>Other key names, such as <code>credential</code> or <code>session_id</code></td></tr>
+            <tr><td>Cookies, passwords in URLs, and lines such as <code>DB_PASS=…</code> inside a string</td><td>Secrets in a sentence, such as "the password is …"</td></tr>
             <tr><td>Bearer tokens, and keys starting <code>sk-</code>, <code>ghp_</code> (and other GitHub prefixes) or <code>AKIA</code></td><td>Other providers' key formats, such as Slack tokens</td></tr>
             <tr><td>Email addresses, IP (v4) addresses, UUIDs, phone numbers, US social security numbers</td><td>Names, street addresses, account numbers, private business text</td></tr>
           </tbody>
@@ -81,7 +82,7 @@
           </li>
           <li>
             <p><strong>Read it once more</strong></p>
-            <p>Look for names, addresses, cookies and anything only your team should know. Replace them with made-up values that keep the same shape, so the bug still reproduces.</p>
+            <p>Look for names, addresses, session IDs and anything only your team should know. Replace them with made-up values that keep the same shape, so the bug still reproduces.</p>
           </li>
         </ol>
         <p>The redactor needs a single JSON document. It can't read plain text logs or JSON Lines.</p>

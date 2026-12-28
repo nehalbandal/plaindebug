@@ -9,6 +9,27 @@ import type {
 const sensitiveKeyPattern = /password|passwd|secret|token|authorization|apikey/;
 // "max_tokens" and "tokenCount" measure usage. A singular "token" or "access_token" does not.
 const tokenCountKeyPattern = /tokens|token(count|limit|budget)/;
+// Names that are also common in schemas, so a schema under one of them stays readable.
+const credentialKeyPattern = /passphrase|privatekey|accesskey|signingkey|encryptionkey/;
+const jsonSchemaTypePattern = /^(string|number|integer|boolean|object|array|null)$/;
+// Encrypted reasoning is long base64. A function signature is not.
+const encodedBlobPattern = /^[A-Za-z0-9+/_=-]{40,}$/;
+const REDACTED = '[REDACTED]';
+
+// Quotes may be escaped, because logs often hold JSON inside a JSON string.
+// Repeats are capped so that long runs of backslashes stay fast.
+const quotedPattern = /^(\\{0,7}["'])((?:(?!\1)(?:\\.|[^\\\r\n]))*)\1/;
+const quotedOrRestOfLine = String.raw`(?:(\\{0,7}["'])(?:(?!\4)(?:\\.|[^\\\r\n]))*\4|\\{0,7}["'][^\r\n]*)`;
+const unquoted = String.raw`(?:(?!\\{1,7}[nrt"'])[^\s"'<>])+`;
+const privateKeyPattern = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
+const cookieHeaderPattern = /(?<![\w-])((?:set-)?cookie(?:\\{0,7}["'])?\s*:\s*(?:\\{0,7}["'])?)[^\s=;"'\\]+=(?:"[^"\r\n]*"|[^\s;"'\\]*)(?:;[ \t]*[^\s=;"'\\]+(?:=(?:"[^"\r\n]*"|[^;"'\\\r\n]*))?)*/gi;
+const urlPasswordPattern = /\b([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:/@"'<>]*:)([^\s/"'<>]+)@/gi;
+const urlQueryPattern = /([?&])([\w.%-]+)=((?:(?!\\{1,7}[nrt"'])[^\s&#"'<>])+)/g;
+// A line such as DB_PASS=two words, as printed by "env". The value can contain spaces.
+const envLinePattern = /^([ \t]*(?:export[ \t]+)?)([A-Z][A-Z0-9_]*)(=|:[ \t]+)([^\r\n]+)/gm;
+const assignmentPattern = new RegExp(String.raw`(?<![\w.-])()([\w.-]+)(=)(?!=)(?:${quotedOrRestOfLine}|${unquoted})`, 'g');
+const quotedKeyPattern = new RegExp(String.raw`(\\{0,7}["'])([\w.-]+)(\1\s*:\s*)(?:${quotedOrRestOfLine}|-?\d[\d.]*)`, 'g');
+
 const credentialPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
   { category: 'Bearer token', pattern: /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi },
   { category: 'API key', pattern: /\bsk-[A-Za-z0-9_-]{8,}\b/g },
@@ -29,6 +50,9 @@ const categories: RedactionCategory[] = [
   'Sensitive field',
   'Bearer token',
   'API key',
+  'Private key',
+  'Cookie',
+  'URL credential',
   'Email',
   'IPv4 address',
   'UUID',
@@ -68,21 +92,92 @@ function countPatternMatches(value: JsonValue, patterns: typeof credentialPatter
   }
 }
 
+function mask(counts: Counts, category: RedactionCategory) {
+  increment(counts, category);
+  return REDACTED;
+}
+
+function isSensitiveText(key: string, value: string) {
+  // Text has no types, so read "max_tokens=100" as the number it is.
+  const isCount = /^\d[\d.,]*$/.test(value) && tokenCountKeyPattern.test(normalizeKey(key));
+  return isSensitiveField(key, isCount ? Number.parseFloat(value) : value);
+}
+
+function maskAssignedValue(key: string, raw: string, counts: Counts) {
+  const quoted = quotedPattern.exec(raw);
+  const value = quoted ? quoted[2] : raw;
+  if (!value || value.startsWith(REDACTED) || !isSensitiveText(key, value)) return raw;
+  const masked = mask(counts, 'Sensitive field');
+  return quoted ? quoted[1] + masked + raw.slice(quoted[1].length + value.length) : masked;
+}
+
+// Finds secrets by the name next to them: headers, URLs, KEY=value and embedded JSON.
+function redactNamedSecrets(text: string, counts: Counts) {
+  const maskAssignment = (match: string, before: string, key: string, separator: string) => {
+    const prefix = before + key + separator;
+    return prefix + maskAssignedValue(key, match.slice(prefix.length), counts);
+  };
+
+  return text
+    .replace(privateKeyPattern, () => mask(counts, 'Private key'))
+    .replace(cookieHeaderPattern, (_match, header: string) => header + mask(counts, 'Cookie'))
+    .replace(urlPasswordPattern, (match, before: string, password: string) =>
+      password === REDACTED ? match : `${before}${mask(counts, 'URL credential')}@`)
+    .replace(urlQueryPattern, (match, before: string, key: string, value: string) => {
+      const isSigned = /^(key|sig)$|signature$/i.test(key) && value.length >= 16;
+      if (value.startsWith(REDACTED) || !(isSigned || isSensitiveText(key, value))) return match;
+      return `${before}${key}=${mask(counts, 'URL credential')}`;
+    })
+    .replace(envLinePattern, maskAssignment)
+    .replace(assignmentPattern, maskAssignment)
+    .replace(quotedKeyPattern, maskAssignment);
+}
+
 function redactString(value: string, patterns: typeof credentialPatterns, counts: Counts) {
-  let output = value;
+  let output = redactNamedSecrets(value, counts);
   for (const { category, pattern } of patterns) {
     output = output.replace(pattern, () => {
       increment(counts, category);
-      return '[REDACTED]';
+      return REDACTED;
     });
   }
   return output;
 }
 
-function isSensitiveField(key: string, value: JsonValue) {
+function normalizeKey(key: string) {
   // A tokenizer is a model setting, not a credential.
-  const name = key.replace(/[^a-z]/gi, '').toLowerCase().replace(/tokenizer/g, '');
-  if (!sensitiveKeyPattern.test(name)) return false;
+  return key.replace(/[^a-z]/gi, '').toLowerCase().replace(/tokenizer/g, '');
+}
+
+function isJsonSchema(value: JsonValue) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    && typeof value.type === 'string' && jsonSchemaTypePattern.test(value.type);
+}
+
+// "DB_PASS" and "dbPass" are passwords. "bypass", "PWD" and a pass/fail "pass" are not.
+function endsInPass(key: string) {
+  const words = key.replace(/([a-z0-9])([A-Z])/g, '$1_$2').split(/[^A-Za-z0-9]+/).filter(Boolean);
+  return words.length > 1 && /^(pass|pwd)$/i.test(words[words.length - 1]);
+}
+
+function isCookieKey(key: string) {
+  return /cookies?$/.test(normalizeKey(key));
+}
+
+function isEncryptedReasoning(key: string, value: JsonValue, parentType: JsonValue | undefined) {
+  if (typeof value !== 'string' || !value) return false;
+  const name = normalizeKey(key);
+  return name === 'encryptedcontent'
+    || (name === 'data' && parentType === 'redacted_thinking')
+    || (/^(thought)?signature$/.test(name) && encodedBlobPattern.test(value));
+}
+
+function isSensitiveField(key: string, value: JsonValue) {
+  const name = normalizeKey(key);
+  if (!sensitiveKeyPattern.test(name)) {
+    if (credentialKeyPattern.test(name)) return typeof value !== 'boolean' && !isJsonSchema(value);
+    return endsInPass(key) && typeof value === 'string';
+  }
   if (!tokenCountKeyPattern.test(name) || /password|passwd|secret|authorization|apikey/.test(name)) return true;
 
   // Counts are numbers. Keep their breakdowns and schema definitions readable too.
@@ -92,17 +187,37 @@ function isSensitiveField(key: string, value: JsonValue) {
   return !(isNumericSchema || name.endsWith('details'));
 }
 
+// Keeps cookie names and settings such as "domain", and masks the values.
+function redactCookies(value: JsonValue, patterns: typeof credentialPatterns, counts: Counts): JsonValue {
+  if (value === null || value === '' || typeof value === 'boolean') return value;
+  if (typeof value !== 'object') return mask(counts, 'Cookie');
+  if (Array.isArray(value)) return value.map((item) => redactCookies(item, patterns, counts));
+  const isCookieRecord = 'name' in value && 'value' in value;
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [
+      key,
+      isCookieRecord && key !== 'value'
+        ? redactValue(child, patterns, counts)
+        : redactCookies(child, patterns, counts),
+    ]),
+  );
+}
+
 function redactValue(value: JsonValue, patterns: typeof credentialPatterns, counts: Counts): JsonValue {
   if (typeof value === 'string') return redactString(value, patterns, counts);
   if (Array.isArray(value)) return value.map((item) => redactValue(item, patterns, counts));
   if (value !== null && typeof value === 'object') {
+    // Environment variables and headers are often listed as { name, value } or { key, value }.
+    const pairName = [value.name, value.key].find((name) => typeof name === 'string');
     return Object.fromEntries(
       Object.entries(value).map(([key, child]) => {
-        if (isSensitiveField(key, child)) {
+        const name = key === 'value' && typeof pairName === 'string' ? pairName : key;
+        if (isCookieKey(name) && !isJsonSchema(child)) return [key, redactCookies(child, patterns, counts)];
+        if (isSensitiveField(name, child) || isEncryptedReasoning(key, child, value.type)) {
           const previousCount = countTotal(counts);
           countPatternMatches(child, patterns, counts);
           if (countTotal(counts) === previousCount) increment(counts, 'Sensitive field');
-          return [key, '[REDACTED]'];
+          return [key, REDACTED];
         }
         return [key, redactValue(child, patterns, counts)];
       }),

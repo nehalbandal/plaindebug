@@ -91,3 +91,160 @@ test('leaves numbers that are not phone numbers or social security numbers', () 
   const text = '2026-12-28T10:13:57.0660879Z 1735380837 4155550132 000-12-3456 900-12-3456 v1.2.3 +05:30 +1500 100 200 3000-4000';
   assert.equal(redactText(text).value, text);
 });
+
+const fake = 'fakefake0123456789abcdef01234567';
+
+test('redacts secrets in KEY=value text and keeps the rest', () => {
+  const cases = [
+    [`PATH=/usr/bin\nDATADOG_API_KEY=${fake}\nHOME=/root`, 'PATH=/usr/bin\nDATADOG_API_KEY=[REDACTED]\nHOME=/root'],
+    ['DB_PASS=hunter2', 'DB_PASS=[REDACTED]'],
+    ['DB_PASS=12345', 'DB_PASS=[REDACTED]'],
+    ['export GPG_PASSPHRASE=correct horse battery\r\nA=1', 'export GPG_PASSPHRASE=[REDACTED]\r\nA=1'],
+    ['REDIS_PASS="two words" next', 'REDIS_PASS="[REDACTED]" next'],
+    ['DB_PASS="unclosed value', 'DB_PASS=[REDACTED]'],
+    ['CLIENT_SECRET=sk-abcdefgh12!rest', 'CLIENT_SECRET=[REDACTED]'],
+    ['docker run -e DB_PASS=a;b,c&d app', 'docker run -e DB_PASS=[REDACTED] app'],
+    ['  DB_PASS: hunter2', '  DB_PASS: [REDACTED]'],
+    ['failed with password=hunter2 for bob', 'failed with password=[REDACTED] for bob'],
+  ];
+  for (const [input, expected] of cases) {
+    const result = redactText(input, { includePii: false });
+    assert.equal(result.value, expected);
+    assert.equal(result.count, 1, input);
+    assert.equal(redactText(result.value).value, expected, 'redacting twice changes nothing');
+    assert.equal(redactText(result.value).count, 0);
+  }
+});
+
+test('redacts secrets in JSON that is embedded in text', () => {
+  assert.equal(
+    redactText('{"api_key": "abc\\"def", "password":123,"max_tokens": 5}').value,
+    '{"api_key": "[REDACTED]", "password":[REDACTED],"max_tokens": 5}',
+  );
+  assert.equal(
+    redactText(String.raw`{\"db_pass\":\"abc\",\"out\":\"A=1\nDB_PASS=x\nB=2\"}`).value,
+    String.raw`{\"db_pass\":\"[REDACTED]\",\"out\":\"A=1\nDB_PASS=[REDACTED]\nB=2\"}`,
+  );
+});
+
+test('leaves ordinary text that only mentions secrets', () => {
+  const text = [
+    'max_tokens=100 tokenizer=cl100k PWD=/root OLDPWD=/tmp MONKEY=banana BYPASS=1',
+    'Error: invalid token: expected a string',
+    'password: must be 8 characters',
+    'if (token==null) token = next()',
+    'Cookie: a small biscuit',
+    'http://localhost:5173/a@b https://x.test/?key=name&page=2',
+    '{"token": null, "password": {"type": "string"}}',
+  ].join('\n');
+  assert.equal(redactText(text).value, text);
+});
+
+test('redacts passwords and credentials in URLs', () => {
+  const cases = [
+    ['postgres://app:p@ss:w0rd@db:5432/orders', 'postgres://app:[REDACTED]@db:5432/orders'],
+    ['redis://:hunter2@cache:6379', 'redis://:[REDACTED]@cache:6379'],
+    [`https://x.test/run?api_key=${fake}&page=2#top`, 'https://x.test/run?api_key=[REDACTED]&page=2#top'],
+    [`https://x.test/f?a=1&X-Amz-Signature=${fake}`, 'https://x.test/f?a=1&X-Amz-Signature=[REDACTED]'],
+    [`https://x.test/f?key=${fake}`, 'https://x.test/f?key=[REDACTED]'],
+  ];
+  for (const [input, expected] of cases) {
+    const result = redactText(input, { includePii: false });
+    assert.equal(result.value, expected);
+    assert.deepEqual(result.hits, [{ category: 'URL credential', count: 1 }]);
+  }
+  assert.equal(
+    redactText('DATABASE_URL=postgres://app:hunter2@db/orders').value,
+    'DATABASE_URL=postgres://app:[REDACTED]@db/orders',
+  );
+});
+
+test('redacts cookies in headers, maps and browser tool calls', () => {
+  assert.equal(
+    redactText(`curl -H 'cookie: auth=${fake}; ct0="abc"' x.test`).value,
+    "curl -H 'cookie: [REDACTED]' x.test",
+  );
+  assert.equal(
+    redactText('Set-Cookie: sid=abc; Path=/; Expires=Wed, 21 Oct 2026 07:28:00 GMT\nVary: *').value,
+    'Set-Cookie: [REDACTED]\nVary: *',
+  );
+  const result = redactJson({
+    headers: { Cookie: 'sid=abc', 'set-cookie': ['a=b', 'c=d'] },
+    cookies: [{ name: 'ct0', value: 'abc', domain: '.x.test', secure: true }],
+    session: { cookies: { sid: 'abc' } },
+  });
+  assert.deepEqual(result.value, {
+    headers: { Cookie: '[REDACTED]', 'set-cookie': ['[REDACTED]', '[REDACTED]'] },
+    cookies: [{ name: 'ct0', value: '[REDACTED]', domain: '.x.test', secure: true }],
+    session: { cookies: { sid: '[REDACTED]' } },
+  });
+  assert.deepEqual(result.hits, [{ category: 'Cookie', count: 5 }]);
+});
+
+test('redacts more credential fields, name/value pairs and private keys', () => {
+  const secrets = {
+    DB_PASS: 'x',
+    dbPass: 'x',
+    MYSQL_PWD: 'x',
+    GPG_PASSPHRASE: 'x',
+    private_key: 'x',
+    aws_access_key_id: 'x',
+    encryptionKey: 'x',
+  };
+  const result = redactJson(secrets);
+  assert.deepEqual(Object.values(result.value), Array(7).fill('[REDACTED]'));
+  assert.equal(result.count, 7);
+
+  assert.deepEqual(redactJson({ env: [{ name: 'DB_PASS', value: 'x' }, { name: 'PORT', value: '80' }] }).value, {
+    env: [{ name: 'DB_PASS', value: '[REDACTED]' }, { name: 'PORT', value: '80' }],
+  });
+
+  const pem = redactText('PRIVATE_KEY=-----BEGIN RSA PRIVATE KEY-----\nabc\ndef\n-----END RSA PRIVATE KEY-----\nA=1');
+  assert.equal(pem.value, 'PRIVATE_KEY=[REDACTED]\nA=1');
+  assert.equal(pem.count, 1);
+  assert.equal(redactText('-----BEGIN PRIVATE KEY-----\ncut off').value, '[REDACTED]');
+});
+
+test('redacts encrypted reasoning, which can be turned back into text', () => {
+  const blob = fake + fake;
+  const result = redactJson([
+    { type: 'thinking', thinking: '', signature: blob },
+    { type: 'redacted_thinking', data: blob },
+    { type: 'reasoning', encrypted_content: blob },
+    { thoughtSignature: blob },
+  ]);
+  assert.ok(!JSON.stringify(result.value).includes(fake));
+  assert.equal(result.count, 4);
+});
+
+test('keeps schemas and look-alike fields readable', () => {
+  const value = {
+    inputSchema: {
+      properties: {
+        cookies: { type: 'array', items: { type: 'string' } },
+        cookie: { type: 'string' },
+        signature: { type: 'string', description: 'Function signature' },
+        private_key: { type: 'string' },
+        encrypted_content: { type: 'string' },
+      },
+    },
+    signature: 'search(query: string): Result[]',
+    accept_cookies: true,
+    has_private_key: true,
+    tests_pass: 12,
+    bypass: 'yes',
+    pass: 'yes',
+    PWD: '/root',
+    primaryKey: 'id',
+  };
+  assert.deepEqual(redactJson(value).value, value);
+  assert.equal(redactJson(value).count, 0);
+});
+
+test('stays fast on long text', () => {
+  for (const unit of ['a.', 'a-', '\\', 'token="\\', 'x://a:', 'cookie: a=b;', '-----BEGIN PRIVATE KEY', '?a', 'a=b;', '"token":"']) {
+    const start = performance.now();
+    redactText(unit.repeat(50_000), { includePii: false });
+    assert.ok(performance.now() - start < 2000, JSON.stringify(unit));
+  }
+});

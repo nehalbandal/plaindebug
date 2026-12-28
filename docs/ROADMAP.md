@@ -21,12 +21,6 @@ Suggested order. Nehal decides priority.
 
 1. Rewrite the problem statement, philosophy and landing page for the wider scope.
 
-Smaller items:
-
-- Lint covers only `apps/mcp-inspector`, which has one warning.
-- A few Playwright smoke tests for the live pages.
-- Minor package updates.
-
 ## Out of scope today
 
 From `PROBLEM_STATEMENT.md`: prompt-cache linting and token-cost tools, proxying live traffic, accounts or stored data, LLM judges, billing.

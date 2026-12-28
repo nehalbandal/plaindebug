@@ -28,6 +28,7 @@ Nehal is the solo maintainer and is new to Claude Code. Explain what a change do
 | `apps/schema-diff` | Served at `/schema-diff/`. |
 | `apps/mcp-inspector` | Payload inspector, served at `/mcp-inspector/`. Tokenizes in a Web Worker. |
 | `scripts/` | `dev.mjs` runs all apps; `assemble-worker-assets.mjs` merges their builds into `dist/`. |
+| `e2e/` | Smoke tests that open each page in a browser. |
 | `.github/workflows/mcp-contract-gate.yml` | PR check, written as a template for users. |
 
 ## Commands
@@ -38,12 +39,14 @@ Run from the repo root (npm workspaces).
 - Dev: `npm run dev`, then open `http://localhost:5173`
 - Test: `npm test`, or one package: `npm --workspace=packages/core test`
 - Typecheck: `npm run typecheck`
+- Lint: `npm run lint` (warnings fail)
 - Production build: `npm run build:all`
+- Smoke tests: `npm run test:smoke` after a build; set `SMOKE_URL` to check a deployed site. First run needs `npx playwright install chromium`.
 - CLI: `npm run build:core && npm run build:cli`, then `node packages/cli/dist/index.js <old.json> <new.json>`
 
 Apps and the CLI import core's built output, so run `npm run build:core` after changing core.
 
-Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs typecheck, tests and the production build on every pull request.
+Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the production build and the smoke tests on every pull request.
 
 ## Browser testing
 

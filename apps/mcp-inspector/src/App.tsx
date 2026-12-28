@@ -49,6 +49,7 @@ export function App() {
 
   const workerRef = useRef<Worker | null>(null);
   const requestIdRef = useRef(0);
+  const workerStartErrorRef = useRef<string | null>(null);
 
   const handleRawJsonChange = (nextRawJson: string) => {
     setRawJson(nextRawJson);
@@ -68,11 +69,11 @@ export function App() {
     try {
       worker = new TokenizerWorker();
     } catch (workerError) {
-      const message =
+      // Reported by the analysis effect below, when there is something to analyze.
+      workerStartErrorRef.current =
         workerError instanceof Error
           ? workerError.message
           : 'Unable to start the Web Worker.';
-      setError(message);
       return;
     }
 
@@ -120,6 +121,10 @@ export function App() {
     }
 
     const timer = window.setTimeout(() => {
+      if (workerStartErrorRef.current) {
+        setError(workerStartErrorRef.current);
+        return;
+      }
       const id = ++requestIdRef.current;
       setError(null);
       workerRef.current?.postMessage({ id, rawJson, encoding: 'claude', payloadMode });

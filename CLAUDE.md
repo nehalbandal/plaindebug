@@ -37,6 +37,12 @@ Run from the repo root (npm workspaces).
 
 Apps and the CLI import core's built output, so run `npm run build:core` after changing core.
 
+Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs typecheck, tests and the production build on every pull request.
+
+## Browser testing
+
+Use the `playwright-cli` skill. Nehal often has `npm run dev` running already: check ports 5173-5175 before starting a server, and leave their server running. Run `playwright-cli` from the scratchpad folder so its output stays out of the repo.
+
 ## Rules
 
 - **Deterministic:** same input, same output. No LLM calls in core or CI checks.

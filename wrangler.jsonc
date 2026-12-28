@@ -3,7 +3,8 @@
   "name": "agent-devtools",
   "compatibility_date": "2026-12-20",
   "assets": {
-    "directory": "./dist",
+    "directory": "./apps/web/dist",
     "not_found_handling": "404-page"
-  }
+  },
+  "previews": {}
 }

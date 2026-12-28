@@ -26,4 +26,4 @@ dist-ssr
 notes*
 # Playwright CLI output (may contain credentials)
 .playwright-cli/
-.claude/
+.claude/settings.local.json

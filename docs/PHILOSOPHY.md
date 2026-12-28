@@ -1,6 +1,6 @@
 # Product Philosophy: PlainDebug
 
-> **Our Wedge:** While others build sprawling suites, daemons, and hosted gateways, PlainDebug wins by being the **fastest, safest, and lowest-friction utility** for MCP contract safety and payload hygiene.
+> **Our Wedge:** While others build sprawling suites, daemons, and hosted gateways, PlainDebug wins by being the **fastest, safest, and lowest-friction utility** for two jobs in AI development: catching breaking changes and sharing debugging data safely.
 
 We don't compete on having the most features. Anyone can generate code quickly now. We compete on **trust, clarity, and how little we ask of the user**.
 
@@ -21,7 +21,7 @@ We don't compete on having the most features. Anyone can generate code quickly n
 ### Reliability Over Feature Count (Fewer Rules, Zero Noise)
 * **High signal beats high coverage:** Five deterministic rules with zero false positives are worth more than fifty noisy checks that teams eventually mute.
 * **Deterministic before "smart":** Prefer repeatable JSON Schema and structural rules over unpredictable LLM-as-a-judge checks.
-* **Small surface area:** Every feature added is a feature a solo maintainer has to keep working. Cut anything that doesn't directly protect a contract or a payload.
+* **Small surface area:** Every feature added is a feature a solo maintainer has to keep working. Cut anything that doesn't directly catch a breaking change or protect shared data.
 
 ---
 
@@ -29,7 +29,7 @@ We don't compete on having the most features. Anyone can generate code quickly n
 
 Every new feature, rule, or tool must pass **all four** questions before a line of code is written:
 
-1. **Does it map to our core problem?** (Breaking MCP contract diffs or safe payload redaction—not a side quest.)
+1. **Does it map to one of our two problems?** (Catching changes that break an AI system, or sharing debugging data safely—not a side quest. MCP, agents, RAG and testing all count if the problem is one of these.)
 2. **Can a stranger use it in 10 seconds?** (No login, no proxy, no heavy onboarding.)
 3. **Does it stay zero-trust?** (Runs locally/in-browser with zero production credentials.)
 4. **Is the output deterministic?** (Same input always produces the exact same result, with near-zero false positives.)

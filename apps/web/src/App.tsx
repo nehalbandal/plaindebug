@@ -1,23 +1,23 @@
 export default function App() {
   return (
     <main className="home-shell">
-      <p className="home-eyebrow">FOR MCP SERVER DEVELOPERS</p>
+      <p className="home-eyebrow">FOR AI DEVELOPERS</p>
       <h1>PlainDebug</h1>
       <p className="home-intro">
-        Catch breaking MCP tool changes and strip secrets from payloads before you share them.
-        Runs in your browser. No uploads, no account.
+        Catch tool definition changes that break your AI app, and strip secrets from debugging data
+        before you share it. Runs in your browser. No uploads, no account.
       </p>
       <section className="tool-grid" aria-label="Available tools">
         <a className="tool-card" href="/schema-diff/">
-          <span className="tool-title">Did my <code>tools/list</code> change break callers?</span>
-          <span className="tool-description">Paste old and new. See what breaks.</span>
+          <span className="tool-title">Did my tool change break callers?</span>
+          <span className="tool-description">Paste old and new definitions in MCP, OpenAI or Anthropic format. See what breaks.</span>
           <div className="tool-card-actions">
             <span className="tool-link">Compare schemas <span aria-hidden="true">→</span></span>
           </div>
         </a>
         <a className="tool-card" href="/mcp-inspector/">
-          <span className="tool-title">Why is this <code>tools/call</code> payload failing or leaking?</span>
-          <span className="tool-description">Check structure, mask secrets, copy a fix prompt.</span>
+          <span className="tool-title">Is this payload failing or leaking?</span>
+          <span className="tool-description">Paste a tool call, log or trace as JSON. Mask secrets, check MCP structure, copy a fix prompt.</span>
           <div className="tool-card-actions">
             <span className="tool-link">Inspect payload <span aria-hidden="true">→</span></span>
           </div>

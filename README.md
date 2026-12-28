@@ -1,6 +1,8 @@
 # PlainDebug
 
-Local-first tools for people who build MCP servers: catch breaking tool changes, and strip secrets from payloads before you share them. No uploads, no account.
+Local-first tools for AI developers: catch tool definition changes that break your app, and strip secrets from debugging data before you share it. No uploads, no account.
+
+Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on any JSON.
 
 | Use it as | Where |
 | --- | --- |

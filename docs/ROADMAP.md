@@ -4,22 +4,16 @@ Last updated 2026-12-28. Remove items when they ship.
 
 ## Direction
 
-MCP is the starting point. The plan is to solve problems across AI development, including RAG, agent development, testing and LLM work.
-
-`PROBLEM_STATEMENT.md`, `PHILOSOPHY.md` and the landing page still describe MCP only, so their feature gate would reject ideas outside it.
-
-Suggested way to widen (not yet decided): by problem rather than by audience.
+Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATEMENT.md`). MCP is the starting point.
 
 | Problem | Today | Possible extension |
 | --- | --- | --- |
-| Share debugging data safely | `tools/call` payloads | RAG chunks, LLM request logs, agent traces |
-| Catch changes that break an AI system | MCP tool definitions | OpenAI and Anthropic tool definitions, structured-output schemas |
+| Share debugging data safely | Any JSON document | JSON Lines logs, redaction rules suited to RAG chunks and agent traces |
+| Catch changes that break an AI system | MCP, OpenAI and Anthropic tool definitions | Structured-output schemas |
 
 ## Open work
 
-Suggested order. Nehal decides priority.
-
-1. Rewrite the problem statement, philosophy and landing page for the wider scope.
+Nothing is queued. Nehal decides what comes next.
 
 ## Out of scope today
 

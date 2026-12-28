@@ -161,3 +161,20 @@ test('runs correctly through the installed workspace package symlink', () => {
   assert.equal(result.status, 0);
   assert.match(result.stdout, /Usage: plaindebug-diff/);
 });
+
+test('newly added restrictions block the check', (t) => {
+  const property = { type: 'string' };
+  const open = { type: 'object', properties: { id: property } };
+  const guaranteed = { ...open, required: ['id'] };
+  const tool = (inputSchema, outputSchema = guaranteed) => response([{ name: 't', inputSchema, outputSchema }]);
+
+  for (const candidate of [
+    tool(guaranteed),
+    tool({ ...open, properties: { id: { ...property, enum: ['a'] } } }),
+    tool({ ...open, additionalProperties: false }),
+    tool(open, open),
+  ]) {
+    const { baselinePath, candidatePath } = createFixtures(t, tool(open), candidate);
+    assert.equal(runCli([baselinePath, candidatePath]).status, 1);
+  }
+});

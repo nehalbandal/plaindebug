@@ -24,3 +24,6 @@ dist-ssr
 *.sln
 *.sw?
 notes*
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
+.claude/

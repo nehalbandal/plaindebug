@@ -19,9 +19,7 @@ Suggested way to widen (not yet decided): by problem rather than by audience.
 
 Suggested order. Nehal decides priority.
 
-1. Close the diff gaps listed in `DIFF_RULES.md`.
-2. Match OpenAI-style tools by name.
-3. Rewrite the problem statement, philosophy and landing page for the wider scope.
+1. Rewrite the problem statement, philosophy and landing page for the wider scope.
 
 Smaller items:
 
@@ -38,5 +36,4 @@ From `PROBLEM_STATEMENT.md`: prompt-cache linting and token-cost tools, proxying
 ## Questions to decide
 
 - Which RAG, agent or testing problem have you seen yourself, and can it be checked without uploads or an LLM judge?
-- Should a required input with a `default` stop blocking, as the problem statement says?
 - Should `metadata` hold changes the engine does not understand, or should those be flagged for review?

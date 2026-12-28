@@ -1,54 +1,60 @@
-# `plaindebug-diff`
+# @plaindebug/cli
 
-Compare two MCP `tools/list` JSON snapshots locally. Build the workspace CLI first:
+Catch changes to your AI tool definitions that would break callers, such as a removed tool or a newly required input. Works on MCP, OpenAI and Anthropic formats. It runs locally: no uploads, no account.
+
+## Use
 
 ```sh
-npm ci
-npm run build:core
-npm run build:cli
+npx @plaindebug/cli baseline.json candidate.json
 ```
 
-Run the built CLI with Node:
+Or install it, which adds the `plaindebug-diff` command:
 
 ```sh
-# File to file
-node packages/cli/dist/index.js baseline.json candidate.json
+npm install --save-dev @plaindebug/cli
+```
 
-# Read the baseline from git; '-' reads stdin
-git show origin/main:mcp/tools.json |
-  node packages/cli/dist/index.js - mcp/tools.json
+```sh
+# Compare against the version on your main branch; '-' reads stdin
+git show origin/main:mcp/tools.json | npx plaindebug-diff - mcp/tools.json
 
-# JSON report (redacted before output)
-node packages/cli/dist/index.js --format json baseline.json candidate.json
+# JSON report
+npx plaindebug-diff --format json baseline.json candidate.json
 
 # Report without failing on breaking changes
-node packages/cli/dist/index.js --fail-on none baseline.json candidate.json
+npx plaindebug-diff --fail-on none baseline.json candidate.json
 
-# Write the report, creating parent directories as needed
-node packages/cli/dist/index.js --out reports/contract-diff.md baseline.json candidate.json
+# Write the report to a file
+npx plaindebug-diff --out reports/contract-diff.md baseline.json candidate.json
 ```
 
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| `0` | No blocking breaking changes, or `--fail-on none` was selected |
-| `1` | Breaking changes found with the default `--fail-on breaking` |
+| `0` | No breaking changes, or `--fail-on none` was selected |
+| `1` | Breaking changes found |
 | `2` | Usage error, unreadable input/output, or invalid JSON |
 
 ## GitHub Actions
 
-Add these steps to an existing workflow after checking out the repository with enough history for the base snapshot:
-
 ```yaml
-- uses: actions/setup-node@v4
-  with:
-    node-version: 22
-- run: npm ci && npm run build:core && npm run build:cli
-- name: Check MCP contract
-  run: |
-    git show "origin/${{ github.base_ref }}:mcp/tools.json" |
-      node packages/cli/dist/index.js --out mcp-contract-diff.md - mcp/tools.json
+on: pull_request
+
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Check tool definitions
+        shell: bash
+        run: |
+          git show "origin/${{ github.base_ref }}:mcp/tools.json" |
+            npx --yes @plaindebug/cli@0.1.0 - mcp/tools.json
 ```
 
-Replace `mcp/tools.json` with the path to your snapshots. The CLI itself is zero-network and reads only local files or stdin; it runs entirely on the machine or CI runner where it is invoked.
+Replace `mcp/tools.json` with the path to your snapshot. It must already exist on the base branch.
+
+MIT licensed.

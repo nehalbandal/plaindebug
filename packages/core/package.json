@@ -1,7 +1,30 @@
 {
   "name": "@plaindebug/core",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Deterministic breaking-change diff and secret redaction for AI tool definitions and JSON.",
+  "license": "MIT",
+  "author": "Nehal Bandal",
+  "homepage": "https://plaindebug.com",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nehalbandal/agent-devtools.git",
+    "directory": "packages/core"
+  },
+  "bugs": "https://github.com/nehalbandal/agent-devtools/issues",
+  "keywords": [
+    "mcp",
+    "ai",
+    "llm",
+    "tool-calling",
+    "breaking-changes",
+    "redaction"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -12,11 +35,13 @@
     }
   },
   "files": [
-    "dist"
+    "dist",
+    "!dist/**/*.map"
   ],
   "scripts": {
     "typecheck": "tsc -b",
     "build": "tsc -b",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "prepack": "npm run build"
   }
 }

@@ -8,6 +8,12 @@ It ships three ways: the website (plaindebug.com, on Cloudflare), a CLI, and a G
 
 Scope is set by `docs/PROBLEM_STATEMENT.md` (problems, non-goals) and `docs/PHILOSOPHY.md` (the four-question feature gate). Read both before proposing or building a feature.
 
+Read these only when the task needs them:
+
+- `docs/DIFF_RULES.md`: before changing how changes are classified.
+- `docs/DEPLOYMENT.md`: before touching `wrangler.jsonc` or build settings, or when a deploy fails.
+- `docs/ROADMAP.md`: when choosing or proposing what to work on next.
+
 ## The user
 
 Nehal is the solo maintainer and is new to Claude Code. Explain what a change does and why in plain terms.

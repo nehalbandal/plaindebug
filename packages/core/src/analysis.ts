@@ -16,14 +16,52 @@ function isTool(value: JsonValue): value is { [key: string]: JsonValue } & { nam
   return isRecord(value) && typeof value.name === 'string';
 }
 
+// Inputs break callers when they accept less; outputs break readers when they guarantee less.
+function isOutputPath(path: string[]) {
+  return path.some((part, index) =>
+    part === 'outputSchema' && path[index - 1] !== 'properties' && path[index - 1] !== 'tools');
+}
+
+// In JSON Schema every integer is also a number.
+function allowsType(types: Set<JsonValue>, type: JsonValue) {
+  return types.has(type) || (type === 'integer' && types.has('number'));
+}
+
+function emptyKeywordValue(keyword: string, present: JsonValue): JsonValue | undefined {
+  if (keyword === 'required' && Array.isArray(present)) return [];
+  if (keyword === 'properties' && isRecord(present)) return {};
+  return undefined;
+}
+
+// Keywords whose presence limits what is allowed, so adding or removing one is not just a new key.
+function restrictionChange(
+  keyword: string,
+  before: JsonValue | undefined,
+  after: JsonValue | undefined,
+  isOutput: boolean,
+): Pick<DiffChange, 'category' | 'title'> | undefined {
+  if (keyword === 'enum') {
+    if (before === undefined) {
+      return { category: isOutput ? 'additive' : 'breaking', title: 'Allowed values restricted' };
+    }
+    if (after === undefined) return { category: 'additive', title: 'Allowed values no longer restricted' };
+  }
+  if (keyword === 'additionalProperties' && !isOutput && after === false && before !== false) {
+    return { category: 'breaking', title: 'Extra properties no longer allowed' };
+  }
+  return undefined;
+}
+
 function compareArray(
   oldValue: JsonValue[],
   newValue: JsonValue[],
   path: string[],
   changes: DiffChange[],
   oldPropertyNames?: Set<string>,
+  newPropertyNames?: Set<string>,
 ) {
   const key = path[path.length - 1];
+  const isOutput = isOutputPath(path);
   if (key === 'required' || key === 'enum') {
     const oldItems = new Set(oldValue.map(stableString));
     const newItems = new Set(newValue.map(stableString));
@@ -31,10 +69,10 @@ function compareArray(
       if (!newItems.has(stableString(item))) {
         changes.push({
           id: `${displayPath(path)}:removed:${stableString(item)}`,
-          category: key === 'required' ? 'additive' : 'breaking',
+          category: (key === 'required') === isOutput ? 'breaking' : 'additive',
           path: displayPath(path),
           title: key === 'required'
-            ? `No longer required: ${String(item)}`
+            ? `${isOutput ? 'No longer guaranteed' : 'No longer required'}: ${String(item)}`
             : `Enum value removed: ${String(item)}`,
           before: item,
         });
@@ -44,15 +82,15 @@ function compareArray(
       if (!oldItems.has(stableString(item))) {
         if (
           key === 'required'
-          && oldPropertyNames
-          && !oldPropertyNames.has(String(item))
+          && newPropertyNames?.has(String(item))
+          && !oldPropertyNames?.has(String(item))
         ) continue;
         changes.push({
           id: `${displayPath(path)}:added:${stableString(item)}`,
-          category: key === 'required' ? 'breaking' : 'additive',
+          category: key === 'required' && !isOutput ? 'breaking' : 'additive',
           path: displayPath(path),
           title: key === 'required'
-            ? `Newly required: ${String(item)}`
+            ? `${isOutput ? 'Now guaranteed' : 'Newly required'}: ${String(item)}`
             : `Enum value added: ${String(item)}`,
           after: item,
         });
@@ -123,6 +161,7 @@ function compareValue(
   changes: DiffChange[],
   oldPropertyNames?: Set<string>,
   candidateRequiredProperties?: Set<string>,
+  newPropertyNames?: Set<string>,
 ) {
   if (stableString(oldValue) === stableString(newValue)) return;
   const key = path[path.length - 1];
@@ -143,14 +182,17 @@ function compareValue(
   if (key === 'type' && oldValue !== undefined && newValue !== undefined) {
     const oldTypes = new Set(Array.isArray(oldValue) ? oldValue : [oldValue]);
     const newTypes = new Set(Array.isArray(newValue) ? newValue : [newValue]);
-    const narrowed = [...oldTypes].some((type) => !newTypes.has(type));
-    const expanded = [...newTypes].some((type) => !oldTypes.has(type));
+    const narrowed = [...oldTypes].some((type) => !allowsType(newTypes, type));
+    const expanded = [...newTypes].some((type) => !allowsType(oldTypes, type));
     if (narrowed || expanded) {
+      const isOutput = isOutputPath(path);
+      const breaking = isOutput ? expanded : narrowed;
+      const direction = breaking !== isOutput ? 'narrowed' : 'expanded';
       changes.push({
         id: `${displayPath(path)}:type`,
-        category: narrowed ? 'breaking' : 'additive',
+        category: breaking ? 'breaking' : 'additive',
         path: displayPath(path),
-        title: narrowed ? 'Accepted type narrowed' : 'Accepted type expanded',
+        title: `${isOutput ? 'Output' : 'Accepted'} type ${direction}`,
         before: oldValue,
         after: newValue,
       });
@@ -159,7 +201,7 @@ function compareValue(
   }
 
   if (Array.isArray(oldValue) && Array.isArray(newValue)) {
-    compareArray(oldValue, newValue, path, changes, oldPropertyNames);
+    compareArray(oldValue, newValue, path, changes, oldPropertyNames, newPropertyNames);
     return;
   }
 
@@ -167,6 +209,9 @@ function compareValue(
     const keys = new Set([...Object.keys(oldValue), ...Object.keys(newValue)]);
     const oldSchemaPropertyNames = isRecord(oldValue.properties)
       ? new Set(Object.keys(oldValue.properties))
+      : new Set<string>();
+    const newSchemaPropertyNames = isRecord(newValue.properties)
+      ? new Set(Object.keys(newValue.properties))
       : new Set<string>();
     const requiredProperties = candidateRequiredProperties
       ?? (Array.isArray(newValue.required)
@@ -176,16 +221,43 @@ function compareValue(
       const hasOld = Object.prototype.hasOwnProperty.call(oldValue, property);
       const hasNew = Object.prototype.hasOwnProperty.call(newValue, property);
       const propertyPath = [...path, property];
-      if (!hasNew) {
+      const emptyValue = !parentIsProperties && hasOld !== hasNew
+        ? emptyKeywordValue(property, hasOld ? oldValue[property] : newValue[property])
+        : undefined;
+      const restriction = parentIsProperties
+        ? undefined
+        : restrictionChange(property, oldValue[property], newValue[property], isOutputPath(propertyPath));
+      if (restriction) {
+        changes.push({
+          id: `${displayPath(propertyPath)}:restriction`,
+          path: displayPath(propertyPath),
+          ...restriction,
+          ...(hasOld ? { before: oldValue[property] } : {}),
+          ...(hasNew ? { after: newValue[property] } : {}),
+        });
+      } else if (emptyValue !== undefined) {
+        compareValue(
+          hasOld ? oldValue[property] : emptyValue,
+          hasNew ? newValue[property] : emptyValue,
+          propertyPath,
+          changes,
+          property === 'required' ? oldSchemaPropertyNames : undefined,
+          property === 'properties' ? requiredProperties : undefined,
+          property === 'required' ? newSchemaPropertyNames : undefined,
+        );
+      } else if (!hasNew) {
         changes.push({
           id: `${displayPath(propertyPath)}:removed`,
-          category: parentIsProperties ? 'breaking' : 'metadata',
+          category: parentIsProperties || property === 'outputSchema' ? 'breaking' : 'metadata',
           path: displayPath(propertyPath),
-          title: parentIsProperties ? `Property removed: ${property}` : `Key removed: ${property}`,
+          title: parentIsProperties
+            ? `Property removed: ${property}`
+            : property === 'outputSchema' ? 'Output schema removed' : `Key removed: ${property}`,
           before: oldValue[property],
         });
       } else if (!hasOld) {
-        const isRequiredProperty = parentIsProperties && requiredProperties.has(property);
+        const isOutput = isOutputPath(propertyPath);
+        const isRequiredProperty = !isOutput && parentIsProperties && requiredProperties.has(property);
         changes.push({
           id: `${displayPath(propertyPath)}:added`,
           category: isRequiredProperty ? 'breaking' : parentIsProperties ? 'additive' : 'metadata',
@@ -193,7 +265,7 @@ function compareValue(
           title: isRequiredProperty
             ? `Required property added: ${property}`
             : parentIsProperties
-              ? `Optional property added: ${property}`
+              ? `${isOutput ? 'Output' : 'Optional'} property added: ${property}`
               : `Key added: ${property}`,
           after: newValue[property],
         });
@@ -205,6 +277,7 @@ function compareValue(
           changes,
           property === 'required' ? oldSchemaPropertyNames : undefined,
           property === 'properties' ? requiredProperties : undefined,
+          property === 'required' ? newSchemaPropertyNames : undefined,
         );
       }
     }

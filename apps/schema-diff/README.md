@@ -5,7 +5,7 @@ A client-only JSON-RPC / MCP tool-schema comparison utility. Paste an older payl
 ## Features
 
 - Compare single JSON Schema objects, MCP `tools/list` arrays, JSON-RPC envelopes, and arbitrary JSON payloads.
-- Classify removed tools/properties, newly required fields, narrowed types, and removed enum values as breaking; classify optional additions, expanded types, and added enum values as additive.
+- Classify changes that can break callers as breaking: removed tools or properties, newly required inputs, narrowed input types, restricted or removed input values, and inputs closed to extra properties. `outputSchema` is judged from the reader's side: a field no longer guaranteed, a wider type or a removed output schema is breaking, while new enum values are not.
 - Surface description edits and other non-schema key changes as metadata.
 - Estimate token weight locally using a deterministic serialized-character-count divided by four heuristic. The estimate is for comparison only, not a provider tokenizer count.
 - Find the three largest positive string or value-size contributors to the candidate payload.

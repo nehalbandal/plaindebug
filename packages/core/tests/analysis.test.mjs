@@ -221,7 +221,7 @@ test('treats integer as a subset of number', () => {
 
 test('reports reopening a schema to extra properties as additive', () => {
   const closed = { type: 'object', properties: id, additionalProperties: false };
-  const { additionalProperties, ...open } = closed;
+  const { additionalProperties: _removed, ...open } = closed;
 
   for (const after of [open, { ...open, additionalProperties: true }]) {
     assert.deepEqual(found(closed, after), ['additive: Extra properties now allowed']);

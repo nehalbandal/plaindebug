@@ -8,6 +8,7 @@ import {
   type JsonValue,
 } from '@plaindebug/core';
 import { baselineSample, candidateSample } from './samples';
+import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
 type ParsedInput = { value?: JsonValue; error?: string };
 type Filter = 'all' | ChangeCategory;
@@ -42,26 +43,8 @@ const categoryLabel: Record<ChangeCategory, string> = {
 const automationSnippets = {
   cli: `git show "origin/main:mcp/tools.json" |
   npx @plaindebug/cli --out mcp-contract-diff.md - mcp/tools.json`,
-  github: `permissions:
-  contents: read
-
-steps:
-  - uses: actions/checkout@v7
-    with:
-      fetch-depth: 0
-  - uses: actions/setup-node@v7
-    with:
-      node-version: 22
-  - name: Compare tools/list
-    run: |
-      git show "origin/\${{ github.base_ref }}:mcp/tools.json" |
-        npx --yes @plaindebug/cli@0.1.0 --out mcp-contract-diff.md - mcp/tools.json
-  - name: Append report to summary
-    if: always()
-    run: |
-      if [ -f mcp-contract-diff.md ]; then
-        cat mcp-contract-diff.md >> "$GITHUB_STEP_SUMMARY"
-      fi`,
+  // The same file the README tells people to copy, so the two cannot differ.
+  github: workflowTemplate.replaceAll('\r\n', '\n'),
 };
 
 export default function App() {

@@ -3,9 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Inspect MCP schemas and JSON-RPC payload structure locally." />
-    <title>Schema Inspection · PlainDebug Learn</title>
+    <meta name="description" content="How to find broken JSON, wrong envelopes and hidden errors in MCP responses." />
+    <title>Read the payload before you debug your agent · PlainDebug Learn</title>
     <link rel="stylesheet" href="/learn/learn.css" />
+    <link rel="stylesheet" href="/learn/article.css" />
   </head>
   <body>
     <main class="learn-shell">
@@ -20,21 +21,67 @@
         </nav>
         <a class="learn-tool-link" href="/mcp-inspector/">Open Inspector</a>
       </header>
-      <div class="learn-content">
-        <p class="learn-eyebrow">STRUCTURAL SCHEMA HYGIENE</p>
-        <h1>Inspect payload structure locally</h1>
-        <p class="learn-intro">Validate JSON and inspect MCP tool definitions or runtime responses before troubleshooting downstream agent behavior.</p>
-        <section class="learn-card">
-          <h2>What to check</h2>
-          <ul>
-            <li>Valid JSON and the expected tools/list or tools/call envelope.</li>
-            <li>Clear tool and property boundaries with understandable descriptions.</li>
-            <li>Unnecessary formatting noise and accidental runtime/debug content.</li>
-          </ul>
-          <p>The formatting minifier only changes outer JSON whitespace; it preserves JSON values and embedded text.</p>
-        </section>
+      <article class="learn-content article">
+        <h1>Read the payload before you debug your agent</h1>
+        <p class="learn-intro">When an agent gets a tool call wrong, check what the tool actually sent back. A response can look fine at a glance and be broken inside.</p>
+
+        <figure>
+          <div class="window">
+            <p class="window-title">A tools/call response</p>
+            <pre><code>{
+  "jsonrpc": "2.0",
+  "id": 1,
+  "result": {
+    "content": [
+      { "type": "text",
+        "text": "<mark class="was">{\"orders\": [ {\"id\": 7}, ]}</mark>" }
+    ]
+  }
+}</code></pre>
+          </div>
+          <div class="call">
+            <p>The outer JSON is valid. The JSON inside <code>text</code> is not:</p>
+            <p class="fail">Trailing comma after the last order</p>
+          </div>
+        </figure>
+
+        <h2>Check from the outside in</h2>
+        <ol class="stages">
+          <li>
+            <p><strong>Is it valid JSON?</strong></p>
+            <p>Logs often truncate long payloads, leaving brackets unclosed.</p>
+          </li>
+          <li>
+            <p><strong>Is the envelope right?</strong></p>
+            <p>A JSON-RPC response has <code>"jsonrpc": "2.0"</code> and a <code>result</code> or an <code>error</code>. A tool list holds a <code>tools</code> array, and a tool result holds a <code>content</code> array.</p>
+          </li>
+          <li>
+            <p><strong>Is the text inside it right?</strong></p>
+            <p>JSON packed into a <code>text</code> string is checked by nothing unless you parse it too.</p>
+          </li>
+          <li>
+            <p><strong>Did the tool report a failure?</strong></p>
+            <p>A tool can return <code>"isError": true</code> inside a normal result. Look for it yourself.</p>
+          </li>
+        </ol>
+
+        <h2>What the inspector does for you</h2>
+        <table>
+          <thead>
+            <tr><th scope="col">You see</th><th scope="col">It helps you</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>The line and column of a JSON error, with a hint</td><td>Find the break quickly</td></tr>
+            <tr><td>A structure warning</td><td>Spot a wrong envelope or field type</td></tr>
+            <tr><td>An embedded JSON warning</td><td>Catch broken JSON inside <code>text</code></td></tr>
+            <tr><td>A redacted copy</td><td><a href="/learn/payload-redaction/">Share the payload safely</a></td></tr>
+          </tbody>
+        </table>
+        <p>It checks structure, not meaning. Valid JSON can still hold the wrong answer.</p>
+        <p>If the problem started after a tool definition changed, see <a href="/learn/contract-diffs/">how a tool change breaks its callers</a>.</p>
+
         <a class="learn-action" href="/mcp-inspector/">Inspect an MCP payload locally</a>
-      </div>
+      </article>
     </main>
   </body>
 </html>

@@ -19,23 +19,15 @@ Suggested way to widen (not yet decided): by problem rather than by audience.
 
 Suggested order. Nehal decides priority.
 
-1. Fix redaction accuracy (below).
-2. Close the diff gaps listed in `DIFF_RULES.md`.
-3. Match OpenAI-style tools by name.
-4. Rewrite the problem statement, philosophy and landing page for the wider scope.
+1. Close the diff gaps listed in `DIFF_RULES.md`.
+2. Match OpenAI-style tools by name.
+3. Rewrite the problem statement, philosophy and landing page for the wider scope.
 
 Smaller items:
 
 - Lint covers only `apps/mcp-inspector`, which has one warning.
 - A few Playwright smoke tests for the live pages.
 - Minor package updates.
-
-## Redaction accuracy
-
-Observed on 2026-12-28 in `packages/core/src/redaction.ts`.
-
-- **Over-redacts:** any key containing `token`, `secret` or `password` is masked, so `max_tokens` and `tokenizer` are lost. This hurts LLM request logs in particular.
-- **Misses:** phone numbers and US social security numbers pass through unmasked.
 
 ## Out of scope today
 

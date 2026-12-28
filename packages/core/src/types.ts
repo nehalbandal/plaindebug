@@ -23,7 +23,9 @@ export type RedactionCategory =
   | 'API key'
   | 'Email'
   | 'IPv4 address'
-  | 'UUID';
+  | 'UUID'
+  | 'US SSN'
+  | 'Phone number';
 
 export interface RedactionHit {
   category: RedactionCategory;

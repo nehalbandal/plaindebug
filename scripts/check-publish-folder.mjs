@@ -1,8 +1,11 @@
-// Checks that the folder Cloudflare publishes holds the whole site.
+// Checks that the folder Cloudflare publishes holds the whole site, with no page too large.
 // Run after `npm run build:all`.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+// Pages are served uncompressed (see "Page size" in docs/DEPLOYMENT.md).
+const maxPageBytes = 20 * 1024;
 
 // wrangler.jsonc may contain comments and trailing commas, which JSON.parse rejects.
 // Strings are matched first so that "https://..." is not mistaken for a comment.
@@ -55,6 +58,10 @@ export function checkPublishFolder(root) {
       problems.push(`missing ${page}`);
       continue;
     }
+    const { size } = statSync(resolve(output, page));
+    if (size > maxPageBytes) {
+      problems.push(`${page} is ${size} bytes, over the ${maxPageBytes} limit for uncompressed HTML`);
+    }
     for (const file of loadedFiles(page, readFileSync(resolve(output, page), 'utf8'))) {
       if (!isFile(file)) problems.push(`${page} loads ${file}, which is missing`);
     }
@@ -66,7 +73,7 @@ export function checkPublishFolder(root) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { directory, problems } = checkPublishFolder(process.cwd());
   if (problems.length > 0) {
-    console.error(`Publish folder "${directory}" is incomplete:`);
+    console.error(`Publish folder "${directory}" has problems:`);
     for (const problem of problems) console.error(`  - ${problem}`);
     console.error('See docs/DEPLOYMENT.md.');
     process.exit(1);

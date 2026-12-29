@@ -127,6 +127,39 @@ test('redacts secrets in JSON that is embedded in text', () => {
   );
 });
 
+test('redacts values that follow an escaped line break or tab', () => {
+  const values = [
+    'Bearer abc.def',
+    'sk-1234567890abcdef',
+    'ghp_abcdefghijklmnopqrstuvwxyz123456',
+    'AKIAABCDEFGHIJKLMNOP',
+    'Cookie: sid=abc123',
+    'dev@example.com',
+    '192.168.1.4',
+    '550e8400-e29b-41d4-a716-446655440000',
+    '123-45-6789',
+    '+14155550123',
+    '415-555-0123',
+  ];
+  for (const value of values) {
+    const masked = value.startsWith('Cookie') ? 'Cookie: [REDACTED]' : '[REDACTED]';
+    for (const lineBreak of ['\n', '\r\n', '\t']) {
+      const expected = { content: `key:${lineBreak}${masked}` };
+      const embedded = JSON.stringify({ content: `key:${lineBreak}${value}` });
+
+      const result = redactJson({ text: embedded });
+      assert.deepEqual(JSON.parse(result.value.text), expected, embedded);
+      assert.equal(result.count, 1);
+
+      // JSON inside JSON inside a string escapes the backslash again.
+      const nested = redactText(JSON.stringify({ text: embedded }));
+      assert.deepEqual(JSON.parse(JSON.parse(nested.value).text), expected, embedded);
+    }
+  }
+  assert.equal(redactText('CORP\\bob@example.com').value, 'CORP\\[REDACTED]');
+  assert.equal(redactText('task-1234567890 x123-45-6789').count, 0);
+});
+
 test('leaves ordinary text that only mentions secrets', () => {
   const text = [
     'max_tokens=100 tokenizer=cl100k PWD=/root OLDPWD=/tmp MONKEY=banana BYPASS=1',

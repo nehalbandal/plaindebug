@@ -94,6 +94,34 @@ test('leaves numbers that are not phone numbers or social security numbers', () 
 
 const fake = 'fakefake0123456789abcdef01234567';
 
+test('keeps Git addresses and version numbers, but still masks emails and IP addresses', () => {
+  const kept = [
+    'git clone git@github.com:acme/app.git',
+    'origin ssh://git@gitlab.example.com/acme/app.git',
+    'version 1.2.3.4 file_version=10.0.19041.1 Version: 1.2.3.4 v1.2.3.4',
+    '{"version": "1.2.3.4", "appVersion":"2.0.0.1"}',
+    'Mozilla/5.0 Chrome/120.0.0.0 Safari/537.36 Edg/120.0.0.0',
+  ];
+  for (const text of kept) {
+    assert.equal(redactText(text).value, text);
+    const embedded = JSON.stringify({ log: `a\n${text}` });
+    assert.equal(redactText(embedded).value, embedded);
+  }
+  const fields = { version: '1.2.3.4', app: { fileVersion: '1.2.3.4' }, env: [{ name: 'APP_VERSION', value: '1.2.3.4' }] };
+  assert.deepEqual(redactJson(fields).value, fields);
+
+  const masked = [
+    ['digit@example.com', '[REDACTED]'],
+    ['git.user@example.com', '[REDACTED]'],
+    ['ssh root@10.0.0.1', 'ssh root@[REDACTED]'],
+    ['db/10.0.0.1:5432', 'db/[REDACTED]:5432'],
+    ['version 1.2.3.4 on 10.0.0.1', 'version 1.2.3.4 on [REDACTED]'],
+    ['version check from 10.0.0.1', 'version check from [REDACTED]'],
+  ];
+  for (const [text, expected] of masked) assert.equal(redactText(text).value, expected);
+  assert.deepEqual(redactJson({ ip: '1.2.3.4', version: 'seen at 10.0.0.1' }).value, { ip: '[REDACTED]', version: 'seen at [REDACTED]' });
+});
+
 test('redacts secrets in KEY=value text and keeps the rest', () => {
   const cases = [
     [`PATH=/usr/bin\nDATADOG_API_KEY=${fake}\nHOME=/root`, 'PATH=/usr/bin\nDATADOG_API_KEY=[REDACTED]\nHOME=/root'],

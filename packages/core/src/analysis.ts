@@ -632,6 +632,12 @@ function compareHints(
   }
 }
 
+// Clients check a result against the output schema they already hold. If that one allows no
+// extra fields, they reject a result that has a new field.
+function rejectsNewFields(schema: { [key: string]: JsonValue }) {
+  return schema.additionalProperties === false && schema.patternProperties === undefined;
+}
+
 function compareValue(
   oldValue: JsonValue | undefined,
   newValue: JsonValue | undefined,
@@ -640,6 +646,7 @@ function compareValue(
   oldPropertyNames?: Set<string>,
   candidateRequiredProperties?: Set<string>,
   newProperties?: { [key: string]: JsonValue },
+  oldRejectsNewFields = false,
 ) {
   if (stableString(oldValue) === stableString(newValue)) return;
   const key = path[path.length - 1];
@@ -692,6 +699,7 @@ function compareValue(
       ? new Set(Object.keys(oldValue.properties))
       : new Set<string>();
     const newSchemaProperties = isRecord(newValue.properties) ? newValue.properties : {};
+    const rejectsNew = rejectsNewFields(oldValue);
     if (!parentIsProperties && !isOutputPath(path)) {
       compareDefaults(oldValue, newValue, path, changes);
     }
@@ -726,6 +734,7 @@ function compareValue(
           property === 'required' ? oldSchemaPropertyNames : undefined,
           property === 'properties' ? requiredProperties : undefined,
           property === 'required' ? newSchemaProperties : undefined,
+          property === 'properties' && rejectsNew,
         );
       } else if (!hasNew) {
         const isInputSchema = inputSchemaKeys.includes(property) && typeof oldValue.name === 'string';
@@ -744,14 +753,15 @@ function compareValue(
         const isRequiredProperty = !isOutput && parentIsProperties && requiredProperties.has(property);
         const added = newValue[property];
         const hasDefault = isRecord(added) && added.default !== undefined;
+        const isRejected = isOutput && parentIsProperties && oldRejectsNewFields;
         changes.push({
           id: `${displayPath(propertyPath)}:added`,
-          category: isRequiredProperty && !hasDefault ? 'breaking' : parentIsProperties ? 'additive' : 'metadata',
+          category: isRejected || (isRequiredProperty && !hasDefault) ? 'breaking' : parentIsProperties ? 'additive' : 'metadata',
           path: displayPath(propertyPath),
           title: isRequiredProperty
             ? `Required property added${hasDefault ? ' with default' : ''}: ${property}`
             : parentIsProperties
-              ? `${isOutput ? 'Output' : 'Optional'} property added: ${property}`
+              ? `${isOutput ? 'Output' : 'Optional'} property added${isRejected ? ' where extras were not allowed' : ''}: ${property}`
               : `Key added: ${property}`,
           after: newValue[property],
         });
@@ -764,6 +774,7 @@ function compareValue(
           property === 'required' ? oldSchemaPropertyNames : undefined,
           property === 'properties' ? requiredProperties : undefined,
           property === 'required' ? newSchemaProperties : undefined,
+          property === 'properties' && rejectsNew,
         );
       }
     }

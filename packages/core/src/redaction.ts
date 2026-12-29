@@ -61,10 +61,17 @@ const credentialPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
   { category: 'API key', pattern: new RegExp(String.raw`(?:\b|(?<=\\[nrt]))(?:${vendorKeyFormats.join('|')})`, 'g') },
   { category: 'API key', pattern: telegramTokenPattern },
 ];
+// "version 1.2.3.4" and "Chrome/120.0.0.0" have the shape of an IP address. Only these clear
+// cases are kept: "host/10.0.0.1" and "user@10.0.0.1" are real addresses.
+const versionBefore = String.raw`(?<!version(?:\\{0,7}["'])?\s{0,3}[:=]?\s{0,3}(?:\\{0,7}["'])?|(?:Chrome|Chromium|Edg|OPR)/)`;
+const dottedVersionPattern = /^\d+(?:\.\d+){3}$/;
+const ipv4 = String.raw`(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b`;
+
 const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
-  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
+  // "git@github.com" is the login every Git server uses, not a person.
+  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))(?!git@)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { category: 'UUID', pattern: /(?:\b|(?<=\\[nrt]))[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
-  { category: 'IPv4 address', pattern: /(?:\b|(?<=\\[nrt]))(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
+  { category: 'IPv4 address', pattern: new RegExp(String.raw`(?:\b|(?<=\\[nrt]))${versionBefore}${ipv4}`, 'gi') },
   { category: 'US SSN', pattern: /(?:(?<![\w-])|(?<=\\[nrt]))(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g },
   // Phone numbers need a "+" country code or North American separators, so that
   // timestamps and numeric IDs are left alone.
@@ -244,6 +251,8 @@ function redactValue(value: JsonValue, patterns: typeof credentialPatterns, coun
           if (countTotal(counts) === previousCount) increment(counts, 'Sensitive field');
           return [key, REDACTED];
         }
+        // The name says that a value such as "1.2.3.4" is not an IP address.
+        if (/version$/i.test(name) && typeof child === 'string' && dottedVersionPattern.test(child)) return [key, child];
         return [key, redactValue(child, patterns, counts)];
       }),
     );

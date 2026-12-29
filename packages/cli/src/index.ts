@@ -83,7 +83,7 @@ function parseCommandLine(args: string[]): CommandLineResult {
   }
 }
 
-export function runCli(args: string[] = process.argv.slice(2)): number {
+function run(args: string[]): number {
   const commandLine = parseCommandLine(args);
   if ('error' in commandLine) return fail(commandLine.error);
   const { values, positionals } = commandLine.parsed;
@@ -171,6 +171,15 @@ export function runCli(args: string[] = process.argv.slice(2)): number {
   }
 
   return failOn === 'breaking' && counts.breaking > 0 ? 1 : 0;
+}
+
+export function runCli(args: string[] = process.argv.slice(2)): number {
+  try {
+    return run(args);
+  } catch (error) {
+    // Exit 1 means breaking changes, so a crash must not end with it.
+    return fail(`Unable to compare the inputs: ${messageOf(error)}`);
+  }
 }
 
 if (process.argv[1]) {

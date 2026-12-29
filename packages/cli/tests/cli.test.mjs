@@ -178,3 +178,31 @@ test('newly added restrictions block the check', (t) => {
     assert.equal(runCli([baselinePath, candidatePath]).status, 1);
   }
 });
+
+test('a comparison that crashes exits with an error, not as a breaking change', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(t, {}, {});
+  const nested = (value) => `${'{"a":'.repeat(100_000)}${value}${'}'.repeat(100_000)}`;
+  writeFileSync(baselinePath, nested(1), 'utf8');
+  writeFileSync(candidatePath, nested(2), 'utf8');
+
+  const result = runCli([baselinePath, candidatePath]);
+
+  assert.equal(result.status, 2);
+  assert.match(result.stderr, /^Error: Unable to compare/);
+  assert.equal(result.stdout, '');
+});
+
+test('rejects unknown option values and an unwritable output path', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(t, response([]), response([]));
+
+  for (const [args, message] of [
+    [['--format', 'xml'], /Invalid --format value/],
+    [['--fail-on', 'all'], /Invalid --fail-on value/],
+    // A file cannot also be a directory.
+    [['--out', join(baselinePath, 'report.md')], /Unable to write output file/],
+  ]) {
+    const result = runCli([...args, baselinePath, candidatePath]);
+    assert.equal(result.status, 2);
+    assert.match(result.stderr, message);
+  }
+});

@@ -1,6 +1,6 @@
 {
   "name": "@plaindebug/core",
-  "version": "0.1.2",
+  "version": "0.2.0",
   "description": "Deterministic breaking-change diff and secret redaction for AI tool definitions and JSON.",
   "license": "MIT",
   "author": "Nehal Bandal",

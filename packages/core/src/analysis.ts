@@ -589,6 +589,49 @@ function compareDefaults(
   }
 }
 
+// MCP hints that clients act on, with the value a missing hint stands for. `safe` is the
+// value that lets a client run or retry the tool more freely.
+const toolHints = {
+  readOnlyHint: { fallback: false, safe: true, claim: 'read-only', lost: 'Tool no longer read-only' },
+  destructiveHint: { fallback: true, safe: false, claim: 'non-destructive', lost: 'Tool may now be destructive' },
+  idempotentHint: { fallback: false, safe: true, claim: 'idempotent', lost: 'Tool no longer idempotent' },
+};
+
+function compareHints(
+  oldTool: { [key: string]: JsonValue },
+  newTool: { [key: string]: JsonValue },
+  path: string[],
+  changes: DiffChange[],
+) {
+  const read = (tool: { [key: string]: JsonValue }, hint: keyof typeof toolHints) => {
+    const value = isRecord(tool.annotations) ? tool.annotations[hint] : undefined;
+    return typeof value === 'boolean' ? value : toolHints[hint].fallback;
+  };
+  const wasReadOnly = read(oldTool, 'readOnlyHint');
+  const isReadOnly = read(newTool, 'readOnlyHint');
+
+  for (const hint of Object.keys(toolHints) as (keyof typeof toolHints)[]) {
+    // The other hints only mean something for a tool that writes, both before and after.
+    if (hint !== 'readOnlyHint' && (wasReadOnly || isReadOnly)) continue;
+    const before = read(oldTool, hint);
+    const after = read(newTool, hint);
+    if (before === after) continue;
+    const { safe, claim, lost } = toolHints[hint];
+    const hintPath = displayPath([...path, 'annotations', hint]);
+    // Replaces the plain "value changed" entry for the same key.
+    const plain = changes.findIndex((change) => change.path === hintPath);
+    if (plain >= 0) changes.splice(plain, 1);
+    changes.push({
+      id: `${hintPath}:hint`,
+      category: after === safe ? 'additive' : 'breaking',
+      path: hintPath,
+      title: after === safe ? `Tool now claims to be ${claim}` : lost,
+      before,
+      after,
+    });
+  }
+}
+
 function compareValue(
   oldValue: JsonValue | undefined,
   newValue: JsonValue | undefined,
@@ -724,6 +767,8 @@ function compareValue(
         );
       }
     }
+    const isTool = typeof newValue.name === 'string' && toolKeys.some((toolKey) => Object.hasOwn(newValue as object, toolKey));
+    if (isTool && !parentIsProperties && !isData(path)) compareHints(oldValue, newValue, path, changes);
     return;
   }
 

@@ -12,7 +12,7 @@ Read these only when the task needs them:
 
 - `docs/DIFF_RULES.md`: before changing how changes are classified.
 - `docs/DEPLOYMENT.md`: before touching `wrangler.jsonc` or build settings, or when a deploy fails.
-- `docs/ROADMAP.md`: when choosing or proposing what to work on next.
+- `docs/ROADMAP.md`: when choosing or proposing what to work on next, and before a large change to a file listed under its "Split on the next big edit".
 
 ## The user
 
@@ -58,7 +58,7 @@ Use the `playwright-cli` skill. Nehal often has `npm run dev` running already: c
 - **Privacy:** user payloads, secrets and schemas never leave the device. No telemetry, external fonts or CDN requests.
 - **One engine:** apps and CLI import diff and redaction from core rather than copying it.
 - **Exit codes:** `0` pass, `1` breaking changes, `2` usage or input error.
-- **PR summaries stay scannable:** breaking changes first, no raw JSON values or token counts.
+- **PR summaries stay scannable:** breaking changes first, no raw JSON values or token counts. Naming an added or removed `enum` value is fine.
 - **Stack:** strict TypeScript, React and Vite. Tailwind is used only in `apps/mcp-inspector`.
 
 ## Deployment

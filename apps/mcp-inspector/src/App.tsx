@@ -149,10 +149,7 @@ export function App() {
   };
 
   const displayResult = validation.outerError ? null : result;
-  const visibleFindings =
-    displayResult?.lintFindings.filter(
-      (finding) => finding.rule !== 'formatting.whitespace-bloat'
-    ) ?? [];
+  const visibleFindings = displayResult?.lintFindings ?? [];
   const copyFixPrompt = async () => {
     if (visibleFindings.length === 0) return;
     try {

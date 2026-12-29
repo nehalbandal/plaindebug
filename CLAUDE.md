@@ -68,6 +68,7 @@ Use the `playwright-cli` skill. Nehal often has `npm run dev` running already: c
 - Security headers for every route are in `apps/web/public/_headers`. A new route needs an entry there.
 - A new app must be added to `build:all`, `scripts/dev.mjs`, `scripts/assemble-worker-assets.mjs` and the proxy in `apps/web/vite.config.ts`.
 - A new learn page must be added to the route pattern in `apps/web/vite.config.ts`.
+- Page HTML is served uncompressed. `npm run check:publish` fails a page over 20 KB (`docs/DEPLOYMENT.md`, "Page size").
 
 ## Working style
 

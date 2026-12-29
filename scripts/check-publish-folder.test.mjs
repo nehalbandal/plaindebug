@@ -71,3 +71,14 @@ test('fails when the publish folder does not exist', () => {
   configure('./missing');
   assert.equal(checkPublishFolder(root).problems.length, 5);
 });
+
+test('fails when a page grows past the size limit', () => {
+  const limit = 20 * 1024;
+  write('dist/learn/guide/index.html', 'x'.repeat(limit));
+  assert.deepEqual(checkPublishFolder(root).problems, []);
+
+  write('dist/learn/guide/index.html', 'x'.repeat(limit + 1));
+  assert.deepEqual(checkPublishFolder(root).problems, [
+    'learn/guide/index.html is 20481 bytes, over the 20480 limit for uncompressed HTML',
+  ]);
+});

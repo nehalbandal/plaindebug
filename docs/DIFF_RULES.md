@@ -59,6 +59,18 @@ A new rule must be decided for both directions.
 
 Limits are `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`, `multipleOf`, `uniqueItems` and `format`.
 
+## Tool annotations
+
+MCP clients use these hints to decide whether to ask before running a tool and whether to retry it. A missing hint counts as its default, so removing `readOnlyHint: true` is the same as setting it to `false`.
+
+| Hint | Default | Breaking | Additive |
+| --- | --- | --- | --- |
+| `readOnlyHint` | `false` | `true` to `false` | `false` to `true` |
+| `destructiveHint` | `true` | `false` to `true` | `true` to `false` |
+| `idempotentHint` | `false` | `true` to `false` | `false` to `true` |
+
+`destructiveHint` and `idempotentHint` are judged only when the tool is not read-only before and after. Other annotations, including `title` and `openWorldHint`, are metadata.
+
 ## References
 
 Local `$ref`s (`#/...` and named anchors such as `#User`) are written out in full on both sides before comparing, so moving a schema into `$defs` is not a change. Each tool's `inputSchema` or `outputSchema` resolves against itself. Not expanded: recursive references, external URLs, and a schema needing more than 1000 expansions, which is compared as written.
@@ -78,7 +90,8 @@ The parts of `allOf` are joined into one schema before comparing: properties and
 - **A required input with a `default` does not block**, as the problem statement says.
 - **Loosening an output limit does not block**, for the same reason as output `enum` values.
 - **Adding `type: "object"`** to a tool's input schema or next to `properties` is not a restriction.
-- **Nothing under `default`, `examples`, `example`, `const`, `_meta` or `annotations`** is read as a rule.
+- **Nothing under `default`, `examples`, `example`, `const`, `_meta` or `annotations`** is read as a schema rule. The tool hints above are the exception.
+- **A tool that stops being read-only, becomes destructive or stops being idempotent blocks** (decided 2026-12-29). The server's claim may be wrong, but clients act on it.
 - **A missing `required` or `properties` means empty**, so adding the first one is compared item by item.
 - **`integer` is a subset of `number`.**
 - **Keywords are only keywords outside `properties`.** A property may be named `required`, `enum` or `outputSchema`.

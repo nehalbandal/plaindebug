@@ -434,3 +434,52 @@ test('leaves allOf as written when its parts cannot be joined', () => {
     assert.ok(input(field({}), field({ allOf })).includes('metadata: Key added: allOf'));
   }
 });
+
+const annotated = (annotations) => ({
+  tools: [{ name: 'files', inputSchema: { type: 'object' }, ...(annotations ? { annotations } : {}) }],
+});
+const hints = (before, after) => diffJson(annotated(before), annotated(after))
+  .filter((change) => change.title.startsWith('Tool '))
+  .map((change) => `${change.category}: ${change.title}`);
+
+test('blocks a tool that stops being read-only, even when the hint is only removed', () => {
+  const expected = ['breaking: Tool no longer read-only'];
+  assert.deepEqual(hints({ readOnlyHint: true }, { readOnlyHint: false }), expected);
+  assert.deepEqual(hints({ readOnlyHint: true }, {}), expected);
+  assert.deepEqual(hints({ readOnlyHint: true }, undefined), expected);
+  // The other hints only matter for a tool that was already able to write.
+  assert.deepEqual(hints({ readOnlyHint: true, idempotentHint: true }, { destructiveHint: true }), expected);
+});
+
+test('blocks a writing tool that becomes destructive or stops being idempotent', () => {
+  const destructive = ['breaking: Tool may now be destructive'];
+  assert.deepEqual(hints({ destructiveHint: false }, { destructiveHint: true }), destructive);
+  assert.deepEqual(hints({ destructiveHint: false }, undefined), destructive);
+  const repeat = ['breaking: Tool no longer idempotent'];
+  assert.deepEqual(hints({ idempotentHint: true }, { idempotentHint: false }), repeat);
+  assert.deepEqual(hints({ idempotentHint: true }, undefined), repeat);
+});
+
+test('shows safer claims without blocking', () => {
+  assert.deepEqual(hints(undefined, { readOnlyHint: true }), ['additive: Tool now claims to be read-only']);
+  assert.deepEqual(hints(undefined, { destructiveHint: false }), ['additive: Tool now claims to be non-destructive']);
+  assert.deepEqual(hints({}, { idempotentHint: true }), ['additive: Tool now claims to be idempotent']);
+});
+
+test('ignores hints whose effective value is unchanged', () => {
+  const defaults = { readOnlyHint: false, destructiveHint: true, idempotentHint: false };
+  assert.deepEqual(hints(undefined, defaults), []);
+  assert.deepEqual(hints(defaults, undefined), []);
+  // Destructive and idempotent mean nothing on a read-only tool.
+  assert.deepEqual(hints({ readOnlyHint: true, destructiveHint: false }, { readOnlyHint: true }), []);
+});
+
+test('reports a hint once and leaves other annotations as metadata', () => {
+  const flipped = diffJson(annotated({ readOnlyHint: true }), annotated({ readOnlyHint: false }));
+  assert.deepEqual(flipped.map((change) => change.path), ['tools.files.annotations.readOnlyHint']);
+  const other = diffJson(annotated({ title: 'a', openWorldHint: false }), annotated({ title: 'b', openWorldHint: true }));
+  assert.deepEqual(other.map((change) => change.category), ['metadata', 'metadata']);
+  // A property that happens to be called annotations is an ordinary property.
+  const property = (type) => ({ name: 'x', inputSchema: { properties: { annotations: { type } } } });
+  assert.ok(diffJson(property('number'), property('string')).some((change) => change.category === 'breaking'));
+});

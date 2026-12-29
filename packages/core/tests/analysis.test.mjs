@@ -483,3 +483,25 @@ test('reports a hint once and leaves other annotations as metadata', () => {
   const property = (type) => ({ name: 'x', inputSchema: { properties: { annotations: { type } } } });
   assert.ok(diffJson(property('number'), property('string')).some((change) => change.category === 'breaking'));
 });
+
+const reportRows = (path, title) => formatMarkdownSummary(
+  [{ id: 'x', category: 'breaking', path, title }],
+  { redactionCount: 0 },
+).split('\n').filter((line) => line.startsWith('| Breaking |'));
+
+test('keeps a report row intact when names or values contain Markdown', () => {
+  assert.deepEqual(reportRows('tools.a|b\nc', 'Enum value removed: x|y\r\nz'), [
+    '| Breaking | `tools.a\\|b c` | Enum value removed: x\\|y z |',
+  ]);
+  assert.deepEqual(reportRows('tools.a`b', 'Tool removed: [docs](http://x) <img> **b** `c` _d_'), [
+    '| Breaking | `` tools.a`b `` | Tool removed: [docs\\](http://x) \\<img> \\*\\*b\\*\\* \\`c\\` \\_d\\_ |',
+  ]);
+});
+
+test('leaves ordinary names readable and redacts before escaping', () => {
+  assert.deepEqual(reportRows('tools.delete_file', 'Tool removed: delete_file'), [
+    '| Breaking | `tools.delete_file` | Tool removed: delete_file |',
+  ]);
+  const [row] = reportRows('tools.x', 'Enum value removed: password=ab*cd|ef');
+  assert.equal(row, '| Breaking | `tools.x` | Enum value removed: password=[REDACTED] |');
+});

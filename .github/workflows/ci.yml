@@ -27,3 +27,25 @@ jobs:
       - run: npm run check:publish
       - run: npx playwright install --with-deps chromium
       - run: npm run test:smoke
+
+  # The published packages say they support Node 20 and up. The repo's own tools need a
+  # newer Node, so build with that, then run the CLI tests on 20.
+  node20:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build:core && npm run build:cli
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      # Not "npm test": the core tests load TypeScript directly, which Node 20 cannot do.
+      - run: node --test packages/cli/tests/cli.test.mjs

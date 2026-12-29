@@ -12,6 +12,6 @@
 
 ## Local Analysis
 - `src/workers/tokenizer.worker.ts` handles tokenizer initialization, parsing/attribution, and deterministic lint analysis off the main thread.
-- `src/lint/rules.ts` identifies formatting bloat, duplicate or oversized descriptions, deep schema nesting, and runtime response patterns.
+- Lint rules live in the worker: `buildLintFindings` (duplicate descriptions, oversized definitions, deep schema nesting) and `buildRuntimeLintFindings` (large text, inline blobs, unpaginated arrays, repeated keys).
 - `src/components/MinifierDiff.tsx` only removes lossless outer JSON whitespace. Embedded `content[].text` remains unchanged; compare, copy, and apply actions are local.
 - Keep tokenizer and worker behavior deterministic. UI changes should not alter the worker message contract or analysis results.

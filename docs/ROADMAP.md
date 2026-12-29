@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated 2026-12-28. Remove items when they ship.
+Last updated 2026-12-29. Remove items when they ship.
 
 ## Direction
 
@@ -14,6 +14,18 @@ Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATE
 ## Open work
 
 Nothing is queued. Nehal decides what comes next.
+
+## Split on the next big edit
+
+From the code audit on 2026-12-29. Not worth a change on its own: split when a large edit is due anyway, and add tests for the part that moves. Paths are the files as they are now.
+
+| File | Lines then | Split out |
+| --- | --- | --- |
+| `apps/mcp-inspector/src/workers/tokenizer.worker.ts` | 966 | Lint rules and format detection (untested today), then tokenizer loading |
+| `packages/core/src/analysis.ts` | 794 | `$ref` expansion, `allOf` joining, tool annotation hints |
+| `apps/schema-diff/src/style.css` | 613 | Styles by panel |
+| `apps/schema-diff/src/App.tsx` | 511 | One panel at a time into components |
+| `apps/mcp-inspector/src/App.tsx` | 510 | One panel at a time into components |
 
 ## Out of scope today
 

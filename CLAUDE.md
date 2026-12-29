@@ -46,7 +46,7 @@ Run from the repo root (npm workspaces).
 
 Apps and the CLI import core's built output, so run `npm run build:core` after changing core.
 
-Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the production build and the smoke tests on every pull request.
+Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs lint, typecheck, tests, the production build and the smoke tests on every pull request. A second job runs the CLI tests on Node 20, the oldest version the published packages support.
 
 ## Browser testing
 

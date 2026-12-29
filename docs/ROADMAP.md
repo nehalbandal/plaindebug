@@ -13,9 +13,7 @@ Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATE
 
 ## Open work
 
-Nehal decides what comes next.
-
-- CI tests only Node 26, but the published packages say Node 20 and up. Test Node 20 or raise the minimum.
+Nothing is queued. Nehal decides what comes next.
 
 ## Split on the next big edit
 

@@ -274,8 +274,73 @@ test('keeps schemas and look-alike fields readable', () => {
   assert.equal(redactJson(value).count, 0);
 });
 
+// Made-up keys, joined from parts so that secret scanners do not flag this file.
+const letters = (length) => 'aB3dE5gH7jK9mN1pQ2rS4tU6vW8xY0zC'.repeat(5).slice(0, length);
+const vendorKeys = {
+  'GitHub fine-grained': 'github' + '_pat_' + letters(22) + '_' + letters(59),
+  'GitHub App': 'ghs' + '_12345_eyJ' + letters(30) + '.eyJ' + letters(60) + '.' + letters(43),
+  'Slack bot': 'xoxb' + '-123456789012-123456789012-' + letters(24),
+  'Slack app': 'xapp' + '-1-A0123456789-1234567890123-' + letters(64),
+  Google: 'AIza' + letters(33) + '_-',
+  Stripe: 'sk' + '_live_' + letters(24),
+  'Stripe restricted': 'rk' + '_test_' + letters(24),
+  npm: 'npm' + '_' + letters(36),
+  'Hugging Face': 'hf' + '_' + letters(34),
+  GitLab: 'glpat' + '-' + letters(19) + '-',
+  'GitLab routable': 'glpat' + '-' + letters(27) + '.01.' + 'a1b2c3d4e',
+  Groq: 'gsk' + '_' + letters(52),
+  Pinecone: 'pcsk' + '_' + letters(5) + '_' + letters(63),
+  Perplexity: 'pplx' + '-' + letters(48),
+  'Cloudflare user': 'cfut' + '_' + letters(48),
+  'Cloudflare account': 'cfat' + '_' + letters(48),
+  Telegram: '123456789' + ':AA' + letters(33),
+  'AWS temporary': 'ASIA' + 'ABCDEFGHIJKLMNOP',
+  JWT: 'eyJ' + letters(20) + '.eyJ' + letters(30) + '.' + letters(42) + '-',
+};
+
+test('redacts vendor keys that have no name next to them', () => {
+  for (const [vendor, key] of Object.entries(vendorKeys)) {
+    const category = vendor === 'JWT' ? 'Bearer token' : 'API key';
+    const sentence = redactText('request with ' + key + ', then retried', { includePii: false });
+    assert.equal(sentence.value, 'request with [REDACTED], then retried', vendor);
+    assert.deepEqual(sentence.hits, [{ category, count: 1 }], vendor);
+
+    // After an escaped line break, where the key follows the letter "n".
+    const embedded = redactJson({ text: JSON.stringify({ log: 'failed:\n' + key + '\nend' }) });
+    assert.deepEqual(JSON.parse(embedded.value.text), { log: 'failed:\n[REDACTED]\nend' }, vendor);
+  }
+});
+
+test('redacts keys inside Telegram and Slack addresses', () => {
+  assert.equal(
+    redactText('GET https://api.telegram.org/bot' + vendorKeys.Telegram + '/sendMessage 401').value,
+    'GET https://api.telegram.org/bot[REDACTED]/sendMessage 401',
+  );
+  assert.equal(
+    redactText('POST https://hooks.slack.com/services/T01234567/B01234567/' + letters(24) + ' 404').value,
+    'POST https://hooks.slack.com/services/[REDACTED] 404',
+  );
+});
+
+test('counts a JWT in a bearer header once', () => {
+  const header = 'Bearer ' + vendorKeys.JWT;
+  assert.deepEqual(redactText(header).hits, [{ category: 'Bearer token', count: 1 }]);
+  assert.deepEqual(redactJson({ authorization: header }).hits, [{ category: 'Bearer token', count: 1 }]);
+});
+
+test('leaves names that only look like vendor keys', () => {
+  const text = [
+    'npm_config_registry npm_lifecycle_event npm_package_devDependencies_typescript',
+    'hf_hub_download hf_transformers_model_cache_directory_path gsk_learn sk_test_split',
+    'glow-in-the-dark-stickers-for-kids github_pat_ xoxb- AIzawa',
+    'cfat_results.csv pplx-api pcsk_index eyJhbGciOiJIUzI1NiJ9 12:34:56 1735380837:done',
+    'https://hooks.slack.com/services/ https://api.telegram.org/bot',
+  ].join('\n');
+  assert.equal(redactText(text).value, text);
+});
+
 test('stays fast on long text', () => {
-  for (const unit of ['a.', 'a-', '\\', 'token="\\', 'x://a:', 'cookie: a=b;', '-----BEGIN PRIVATE KEY', '?a', 'a=b;', '"token":"']) {
+  for (const unit of ['a.', 'a-', '\\', 'token="\\', 'x://a:', 'cookie: a=b;', '-----BEGIN PRIVATE KEY', '?a', 'a=b;', '"token":"', 'eyJ-', 'eyJaaaaaaaaaaaa.', '1:', '12345', 'ghs_', 'glpat-', 'hooks.slack.com/services/']) {
     const start = performance.now();
     redactText(unit.repeat(50_000), { includePii: false });
     assert.ok(performance.now() - start < 2000, JSON.stringify(unit));

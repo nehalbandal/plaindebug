@@ -30,13 +30,36 @@ const envLinePattern = /^([ \t]*(?:export[ \t]+)?)([A-Z][A-Z0-9_]*)(=|:[ \t]+)([
 const assignmentPattern = new RegExp(String.raw`(?<![\w.-])()([\w.-]+)(=)(?!=)(?:${quotedOrRestOfLine}|${unquoted})`, 'g');
 const quotedKeyPattern = new RegExp(String.raw`(\\{0,7}["'])([\w.-]+)(\1\s*:\s*)(?:${quotedOrRestOfLine}|-?\d[\d.]*)`, 'g');
 
+// Keys that vendors mark with a fixed prefix. Each needs a long random part after the prefix,
+// so names such as "npm_config_registry" stay readable. Prefixes are case-sensitive.
+const vendorKeyFormats = [
+  String.raw`gh[pousr]_[\w-]{20,}(?:\.[\w-]{10,}){0,2}`, // GitHub; app tokens hold a JWT, with dots
+  String.raw`github_pat_\w{20,}`,
+  String.raw`xox[a-z]-[\w-]{10,}`, // Slack
+  String.raw`xapp-\d-[\w-]{10,}`,
+  String.raw`(?<=hooks\.slack\.com/(?:services|workflows|triggers)/)[\w+/-]{20,}`,
+  String.raw`AIza[\w-]{35}`, // Google
+  String.raw`[sr]k_(?:live|test|prod)_[A-Za-z0-9]{10,}`, // Stripe
+  String.raw`npm_[A-Za-z0-9]{36,}`,
+  String.raw`hf_[A-Za-z0-9]{30,}`, // Hugging Face
+  String.raw`gl(?:pat|dt|rt|ptt|cbt)-[\w-]{20,}(?:\.[0-9a-z]{2,10}){0,2}`, // GitLab
+  String.raw`gsk_[A-Za-z0-9]{40,}`, // Groq
+  String.raw`pcsk_\w{40,}`, // Pinecone
+  String.raw`pplx-[A-Za-z0-9]{40,}`, // Perplexity
+  String.raw`cf(?:k|ut|at|ast)_[A-Za-z0-9]{40,}`, // Cloudflare
+  String.raw`A[KS]IA[0-9A-Z]{16}\b`, // AWS
+];
+// A Telegram bot token has no prefix, but in a web address it follows the word "bot".
+const telegramTokenPattern = /(?:\b|(?<=\\[nrt])|(?<=\/bot))\d{5,16}:A[\w-]{34}(?![\w-])/g;
+
 // In JSON text a line break is the two characters "\n", so a value can follow the letter "n".
 // (?<=\\[nrt]) lets a pattern start there. An email must also not swallow that letter.
 const credentialPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
-  { category: 'Bearer token', pattern: /(?:\b|(?<=\\[nrt]))Bearer\s+[A-Za-z0-9._~+/-]+=*/gi },
+  // A bare JWT is matched here too, so that "Bearer <JWT>" counts once.
+  { category: 'Bearer token', pattern: /(?:\b|(?<=\\[nrt]))Bearer\s+[A-Za-z0-9._~+/-]+=*|(?:(?<![\w-])|(?<=\\[nrt]))eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*/gi },
   { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))sk-[A-Za-z0-9_-]{8,}\b/g },
-  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))gh[pousr]_[A-Za-z0-9]{20,}\b/g },
-  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))AKIA[0-9A-Z]{16}\b/g },
+  { category: 'API key', pattern: new RegExp(String.raw`(?:\b|(?<=\\[nrt]))(?:${vendorKeyFormats.join('|')})`, 'g') },
+  { category: 'API key', pattern: telegramTokenPattern },
 ];
 const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
   { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },

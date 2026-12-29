@@ -12,6 +12,7 @@ Read these only when the task needs them:
 
 - `docs/DIFF_RULES.md`: before changing how changes are classified.
 - `docs/DEPLOYMENT.md`: before touching `wrangler.jsonc` or build settings, or when a deploy fails.
+- `docs/RELEASING.md`: before changing a package version or the release job.
 - `docs/ROADMAP.md`: when choosing or proposing what to work on next, and before a large change to a file listed under its "Split on the next big edit".
 
 ## The user

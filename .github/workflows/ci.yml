@@ -49,3 +49,47 @@ jobs:
 
       # Not "npm test": the core tests load TypeScript directly, which Node 20 cannot do.
       - run: node --test packages/cli/tests/cli.test.mjs
+
+  # Publishes to npm when master holds a version that is not there yet. See docs/RELEASING.md.
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [verify, node20]
+    runs-on: ubuntu-latest
+    concurrency: release
+    permissions:
+      contents: write # to create the tag and GitHub release
+      id-token: write # npm trusted publishing, so there is no token to store
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      - run: npm ci
+      - run: npm run build:core && npm run build:cli
+
+      # Core goes first because the CLI depends on it. A re-run skips what already went out.
+      - name: Publish new versions
+        run: |
+          version=$(node -p "require('./packages/core/package.json').version")
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          for name in core cli; do
+            if [ -n "$(npm view "@plaindebug/$name@$version" version 2>/dev/null)" ]; then
+              echo "@plaindebug/$name@$version is already on npm."
+            else
+              npm publish --workspace="packages/$name"
+            fi
+          done
+
+      - name: Tag and create the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "Tag v$VERSION already exists."
+          else
+            gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes
+          fi

@@ -22,7 +22,7 @@ const quotedPattern = /^(\\{0,7}["'])((?:(?!\1)(?:\\.|[^\\\r\n]))*)\1/;
 const quotedOrRestOfLine = String.raw`(?:(\\{0,7}["'])(?:(?!\4)(?:\\.|[^\\\r\n]))*\4|\\{0,7}["'][^\r\n]*)`;
 const unquoted = String.raw`(?:(?!\\{1,7}[nrt"'])[^\s"'<>])+`;
 const privateKeyPattern = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
-const cookieHeaderPattern = /(?<![\w-])((?:set-)?cookie(?:\\{0,7}["'])?\s*:\s*(?:\\{0,7}["'])?)[^\s=;"'\\]+=(?:"[^"\r\n]*"|[^\s;"'\\]*)(?:;[ \t]*[^\s=;"'\\]+(?:=(?:"[^"\r\n]*"|[^;"'\\\r\n]*))?)*/gi;
+const cookieHeaderPattern = /(?:(?<![\w-])|(?<=\\[nrt]))((?:set-)?cookie(?:\\{0,7}["'])?\s*:\s*(?:\\{0,7}["'])?)[^\s=;"'\\]+=(?:"[^"\r\n]*"|[^\s;"'\\]*)(?:;[ \t]*[^\s=;"'\\]+(?:=(?:"[^"\r\n]*"|[^;"'\\\r\n]*))?)*/gi;
 const urlPasswordPattern = /\b([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:/@"'<>]*:)([^\s/"'<>]+)@/gi;
 const urlQueryPattern = /([?&])([\w.%-]+)=((?:(?!\\{1,7}[nrt"'])[^\s&#"'<>])+)/g;
 // A line such as DB_PASS=two words, as printed by "env". The value can contain spaces.
@@ -30,21 +30,23 @@ const envLinePattern = /^([ \t]*(?:export[ \t]+)?)([A-Z][A-Z0-9_]*)(=|:[ \t]+)([
 const assignmentPattern = new RegExp(String.raw`(?<![\w.-])()([\w.-]+)(=)(?!=)(?:${quotedOrRestOfLine}|${unquoted})`, 'g');
 const quotedKeyPattern = new RegExp(String.raw`(\\{0,7}["'])([\w.-]+)(\1\s*:\s*)(?:${quotedOrRestOfLine}|-?\d[\d.]*)`, 'g');
 
+// In JSON text a line break is the two characters "\n", so a value can follow the letter "n".
+// (?<=\\[nrt]) lets a pattern start there. An email must also not swallow that letter.
 const credentialPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
-  { category: 'Bearer token', pattern: /\bBearer\s+[A-Za-z0-9._~+/-]+=*/gi },
-  { category: 'API key', pattern: /\bsk-[A-Za-z0-9_-]{8,}\b/g },
-  { category: 'API key', pattern: /\bgh[pousr]_[A-Za-z0-9]{20,}\b/g },
-  { category: 'API key', pattern: /\bAKIA[0-9A-Z]{16}\b/g },
+  { category: 'Bearer token', pattern: /(?:\b|(?<=\\[nrt]))Bearer\s+[A-Za-z0-9._~+/-]+=*/gi },
+  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))sk-[A-Za-z0-9_-]{8,}\b/g },
+  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))gh[pousr]_[A-Za-z0-9]{20,}\b/g },
+  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))AKIA[0-9A-Z]{16}\b/g },
 ];
 const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
-  { category: 'Email', pattern: /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
-  { category: 'UUID', pattern: /\b[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
-  { category: 'IPv4 address', pattern: /\b(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
-  { category: 'US SSN', pattern: /(?<![\w-])(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g },
+  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
+  { category: 'UUID', pattern: /(?:\b|(?<=\\[nrt]))[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
+  { category: 'IPv4 address', pattern: /(?:\b|(?<=\\[nrt]))(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
+  { category: 'US SSN', pattern: /(?:(?<![\w-])|(?<=\\[nrt]))(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g },
   // Phone numbers need a "+" country code or North American separators, so that
   // timestamps and numeric IDs are left alone.
-  { category: 'Phone number', pattern: /(?<![\w+])\+[1-9](?:[ .()-]{0,2}\d){7,14}(?![ .()-]{0,2}\d|\w)/g },
-  { category: 'Phone number', pattern: /(?<![\w+.-])(?:1[ .-])?(?:\([2-9]\d{2}\) ?\d{3}[ .-]|[2-9]\d{2}([ .-])\d{3}(?:\1|-))\d{4}(?![\w-]|\.\d)/g },
+  { category: 'Phone number', pattern: /(?:(?<![\w+])|(?<=\\[nrt]))\+[1-9](?:[ .()-]{0,2}\d){7,14}(?![ .()-]{0,2}\d|\w)/g },
+  { category: 'Phone number', pattern: /(?:(?<![\w+.-])|(?<=\\[nrt]))(?:1[ .-])?(?:\([2-9]\d{2}\) ?\d{3}[ .-]|[2-9]\d{2}([ .-])\d{3}(?:\1|-))\d{4}(?![\w-]|\.\d)/g },
 ];
 const categories: RedactionCategory[] = [
   'Sensitive field',

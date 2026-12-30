@@ -67,6 +67,8 @@ Each change comes with one sentence on why it matters, shown on the website and 
 
 Descriptions are metadata whatever they say: the website marks which words changed (`packages/core/src/words.ts`), but we do not judge the wording. The PR report says only that a description changed, because reports hold no raw values and AI reviewers read them too.
 
+The website's "What we check" pop-up (`apps/schema-diff/src/WhatWeCheck.tsx`) sums up these rules by kind. **A new kind of check needs a line there**; a rule that fits an existing line does not.
+
 ## Tool annotations
 
 MCP clients use these hints to decide whether to ask before running a tool and whether to retry it. A missing hint counts as its default, so removing `readOnlyHint: true` is the same as setting it to `false`.

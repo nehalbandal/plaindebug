@@ -630,6 +630,16 @@ footer { font-size: 11px; }
 .why-text h3 { margin: 16px 0 4px; color: #0f172a; font-size: 13px; }
 .why-text p { margin: 0; }
 .why-text > p:first-child { margin-top: 13px; }
+/* The pop-up can open from inside centered text. */
+.automation-dialog { text-align: left; }
+.why-text ul { margin: 4px 0 0; padding-left: 18px; }
+.why-text .check-groups { display: grid; gap: 14px; margin-top: 16px; padding: 0; list-style: none; }
+.check-groups > li { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: start; gap: 12px; }
+.check-groups .change-badge { justify-self: start; }
+.check-groups strong { color: #0f172a; font-weight: 570; }
+.why-text .check-more { margin-top: 16px; }
+.check-more a { color: #0369a1; }
+.changes-title { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 13px; }
 .provider-heading .eyebrow { margin-bottom: 5px; }
 .provider-heading h2 { margin: 0; color: #0f172a; font-size: 16px; }
 .panel-intro { max-width: 760px; margin: 6px 0 0; color: #475569; font-size: 12px; line-height: 1.55; }

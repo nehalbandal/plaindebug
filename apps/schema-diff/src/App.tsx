@@ -16,6 +16,7 @@ import {
 import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
 import { TextChange } from './TextChange';
+import { WhatWeCheck } from './WhatWeCheck';
 import { baselineSample, candidateSample } from './samples';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
@@ -464,7 +465,10 @@ export default function App() {
         <div className="diff-heading">
           <div>
             <p className="eyebrow">SEMANTIC ANALYSIS</p>
-            <h2>Changes <span className="change-total">{changes.length}</span></h2>
+            <div className="changes-title">
+              <h2>Changes <span className="change-total">{changes.length}</span></h2>
+              <WhatWeCheck />
+            </div>
           </div>
           {versionMatters && (
             <label className="version-choice">
@@ -493,7 +497,9 @@ export default function App() {
           {baseline.error || candidate.error
             ? <div className="empty-state">Fix the JSON errors above to compare these payloads.</div>
             : visibleChanges.length === 0
-              ? <div className="empty-state">{changes.length ? 'No changes in this category.' : 'No semantic changes detected.'}</div>
+              ? <div className="empty-state">
+                {changes.length ? 'No changes in this category.' : <>No semantic changes detected. <WhatWeCheck /></>}
+              </div>
               : visibleChanges.map((change) => <ChangeRow key={change.id} change={change} />)}
         </div>
       </section>

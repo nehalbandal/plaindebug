@@ -11,6 +11,7 @@ A client-only JSON-RPC / MCP tool-schema comparison utility. Paste an older payl
 - Warn when Anthropic or OpenAI is likely to refuse a tool in the new list, even though it is valid MCP. The warnings also appear in the copied summary. [Why this happens](../../docs/problems/provider-refusals.md).
 - Show characters in the new list that people can't see but an AI can read, and any message they spell. [Why this matters](../../docs/problems/hidden-characters.md).
 - Say in one sentence why each change matters.
+- List what is checked, and what is not, under "What we check".
 - Surface description edits and other non-schema key changes as metadata, and mark which words of a description were added or removed. Long unchanged stretches are shortened to "…".
 - Estimate token weight locally using a deterministic serialized-character-count divided by four heuristic. The estimate is for comparison only, not a provider tokenizer count.
 - Find the three largest positive string or value-size contributors to the candidate payload.

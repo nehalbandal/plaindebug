@@ -203,6 +203,32 @@ test('does not block a new guaranteed output field, but blocks removing the outp
   assert.deepEqual(found(tool({ outputSchema: after }), tool({})), ['breaking: Output schema removed']);
 });
 
+test('blocks a new output field when the old schema allowed no extras', () => {
+  const schema = (properties, extra) => ({ type: 'object', properties, ...extra });
+  const closed = { additionalProperties: false };
+  const more = { ...id, name: { type: 'string' } };
+  const title = 'Output property added where extras were not allowed: name';
+
+  // Clients check results against the copy they already hold, so only the old schema matters.
+  assert.deepEqual(output(schema(id, closed), schema(more, closed)), [`breaking: ${title}`]);
+  assert.ok(output(schema(id, closed), schema(more)).includes(`breaking: ${title}`));
+  assert.ok(output(closed, schema(more, closed)).includes(`breaking: ${title}`));
+
+  // Nested objects and list items follow the same rule.
+  const nested = (properties) => schema({ rows: { type: 'array', items: schema(properties, closed) } });
+  assert.deepEqual(output(nested(id), nested(more)), [`breaking: ${title}`]);
+
+  assert.deepEqual(output(schema(id), schema(more)), ['additive: Output property added: name']);
+  // The new name may already have been allowed by a pattern.
+  const patterned = { ...closed, patternProperties: { '^n': {} } };
+  assert.deepEqual(output(schema(id, patterned), schema(more, patterned)), ['additive: Output property added: name']);
+  // An input that starts accepting one more optional field breaks nobody.
+  assert.deepEqual(
+    found(tool({ inputSchema: schema(id, closed) }), tool({ inputSchema: schema(more, closed) })),
+    ['additive: Optional property added: name'],
+  );
+});
+
 test('keeps input rules for an input property named outputSchema', () => {
   const input = (required) => tool({ inputSchema: { properties: { outputSchema: { properties: id, required } } } });
   assert.deepEqual(found(input([]), input(['id'])), ['breaking: Newly required: id']);

@@ -65,7 +65,7 @@
           <tbody>
             <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code>, <code>api_key</code>, <code>private_key</code> or <code>passphrase</code>, or ending in <code>_PASS</code></td><td>Other key names, such as <code>credential</code> or <code>session_id</code></td></tr>
             <tr><td>Cookies, passwords in URLs, and lines such as <code>DB_PASS=…</code> inside a string</td><td>Secrets in a sentence, such as "the password is …"</td></tr>
-            <tr><td>Bearer tokens, and keys starting <code>sk-</code>, <code>ghp_</code> (and other GitHub prefixes) or <code>AKIA</code></td><td>Other providers' key formats, such as Slack tokens</td></tr>
+            <tr><td>Bearer tokens, JWTs, AWS access key IDs, Google API keys (<code>AIza…</code>), and current key formats from OpenAI, Anthropic, GitHub, GitLab, Slack, Stripe, Cloudflare, npm, Hugging Face, Groq, Pinecone, Perplexity and Telegram</td><td>Other providers' keys, and keys with no fixed prefix, such as AWS secret keys and older Cloudflare tokens</td></tr>
             <tr><td>Email addresses, IP (v4) addresses, UUIDs, phone numbers, US social security numbers</td><td>Names, street addresses, account numbers, private business text</td></tr>
           </tbody>
         </table>

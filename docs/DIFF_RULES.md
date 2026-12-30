@@ -28,8 +28,9 @@ A new rule must be decided for both directions.
 | Tool removed | breaking | breaking |
 | Tool added | additive | additive |
 | Property removed | breaking | breaking |
-| Optional property added | additive | additive |
-| Required property added | breaking | additive |
+| Optional property added | additive | additive, unless the next row applies |
+| Property added where the old schema has `additionalProperties: false` | as the other rows say | breaking |
+| Required property added | breaking | additive, unless the row above applies |
 | Required property added with a `default` | additive | additive |
 | Existing property becomes required | breaking | additive |
 | Property with a `default` becomes required | additive | additive |
@@ -87,6 +88,7 @@ The parts of `allOf` are joined into one schema before comparing: properties and
 ## Decisions
 
 - **New output `enum` values do not block** (decided 2026-12-28). A reader may or may not break, and "Stop" is reserved for breakage we are sure of. Removing the whole output `enum` follows the same reasoning.
+- **A new output field blocks when the old schema allowed no extras** (decided 2026-12-29). Clients check results against the copy of the schema they already hold, so they reject the new field, even if the new version allows extras. Seen in [getsentry/toolkit#2293](https://github.com/getsentry/toolkit/issues/2293) and [azakhary/humanoit#95](https://github.com/azakhary/humanoit/issues/95). A schema with `patternProperties` does not block, because the name may already have been allowed.
 - **A required input with a `default` does not block**, as the problem statement says.
 - **Loosening an output limit does not block**, for the same reason as output `enum` values.
 - **Adding `type: "object"`** to a tool's input schema or next to `properties` is not a restriction.

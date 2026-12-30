@@ -30,18 +30,48 @@ const envLinePattern = /^([ \t]*(?:export[ \t]+)?)([A-Z][A-Z0-9_]*)(=|:[ \t]+)([
 const assignmentPattern = new RegExp(String.raw`(?<![\w.-])()([\w.-]+)(=)(?!=)(?:${quotedOrRestOfLine}|${unquoted})`, 'g');
 const quotedKeyPattern = new RegExp(String.raw`(\\{0,7}["'])([\w.-]+)(\1\s*:\s*)(?:${quotedOrRestOfLine}|-?\d[\d.]*)`, 'g');
 
+// Keys that vendors mark with a fixed prefix. Each needs a long random part after the prefix,
+// so names such as "npm_config_registry" stay readable. Prefixes are case-sensitive.
+const vendorKeyFormats = [
+  String.raw`gh[pousr]_[\w-]{20,}(?:\.[\w-]{10,}){0,2}`, // GitHub; app tokens hold a JWT, with dots
+  String.raw`github_pat_\w{20,}`,
+  String.raw`xox[a-z]-[\w-]{10,}`, // Slack
+  String.raw`xapp-\d-[\w-]{10,}`,
+  String.raw`(?<=hooks\.slack\.com/(?:services|workflows|triggers)/)[\w+/-]{20,}`,
+  String.raw`AIza[\w-]{35}`, // Google
+  String.raw`[sr]k_(?:live|test|prod)_[A-Za-z0-9]{10,}`, // Stripe
+  String.raw`npm_[A-Za-z0-9]{36,}`,
+  String.raw`hf_[A-Za-z0-9]{30,}`, // Hugging Face
+  String.raw`gl(?:pat|dt|rt|ptt|cbt)-[\w-]{20,}(?:\.[0-9a-z]{2,10}){0,2}`, // GitLab
+  String.raw`gsk_[A-Za-z0-9]{40,}`, // Groq
+  String.raw`pcsk_\w{40,}`, // Pinecone
+  String.raw`pplx-[A-Za-z0-9]{40,}`, // Perplexity
+  String.raw`cf(?:k|ut|at|ast)_[A-Za-z0-9]{40,}`, // Cloudflare
+  String.raw`A[KS]IA[0-9A-Z]{16}\b`, // AWS
+];
+// A Telegram bot token has no prefix, but in a web address it follows the word "bot".
+const telegramTokenPattern = /(?:\b|(?<=\\[nrt])|(?<=\/bot))\d{5,16}:A[\w-]{34}(?![\w-])/g;
+
 // In JSON text a line break is the two characters "\n", so a value can follow the letter "n".
 // (?<=\\[nrt]) lets a pattern start there. An email must also not swallow that letter.
 const credentialPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
-  { category: 'Bearer token', pattern: /(?:\b|(?<=\\[nrt]))Bearer\s+[A-Za-z0-9._~+/-]+=*/gi },
+  // A bare JWT is matched here too, so that "Bearer <JWT>" counts once.
+  { category: 'Bearer token', pattern: /(?:\b|(?<=\\[nrt]))Bearer\s+[A-Za-z0-9._~+/-]+=*|(?:(?<![\w-])|(?<=\\[nrt]))eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*/gi },
   { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))sk-[A-Za-z0-9_-]{8,}\b/g },
-  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))gh[pousr]_[A-Za-z0-9]{20,}\b/g },
-  { category: 'API key', pattern: /(?:\b|(?<=\\[nrt]))AKIA[0-9A-Z]{16}\b/g },
+  { category: 'API key', pattern: new RegExp(String.raw`(?:\b|(?<=\\[nrt]))(?:${vendorKeyFormats.join('|')})`, 'g') },
+  { category: 'API key', pattern: telegramTokenPattern },
 ];
+// "version 1.2.3.4" and "Chrome/120.0.0.0" have the shape of an IP address. Only these clear
+// cases are kept: "host/10.0.0.1" and "user@10.0.0.1" are real addresses.
+const versionBefore = String.raw`(?<!version(?:\\{0,7}["'])?\s{0,3}[:=]?\s{0,3}(?:\\{0,7}["'])?|(?:Chrome|Chromium|Edg|OPR)/)`;
+const dottedVersionPattern = /^\d+(?:\.\d+){3}$/;
+const ipv4 = String.raw`(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b`;
+
 const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
-  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
+  // "git@github.com" is the login every Git server uses, not a person.
+  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))(?!git@)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { category: 'UUID', pattern: /(?:\b|(?<=\\[nrt]))[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
-  { category: 'IPv4 address', pattern: /(?:\b|(?<=\\[nrt]))(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b/g },
+  { category: 'IPv4 address', pattern: new RegExp(String.raw`(?:\b|(?<=\\[nrt]))${versionBefore}${ipv4}`, 'gi') },
   { category: 'US SSN', pattern: /(?:(?<![\w-])|(?<=\\[nrt]))(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g },
   // Phone numbers need a "+" country code or North American separators, so that
   // timestamps and numeric IDs are left alone.
@@ -221,6 +251,8 @@ function redactValue(value: JsonValue, patterns: typeof credentialPatterns, coun
           if (countTotal(counts) === previousCount) increment(counts, 'Sensitive field');
           return [key, REDACTED];
         }
+        // The name says that a value such as "1.2.3.4" is not an IP address.
+        if (/version$/i.test(name) && typeof child === 'string' && dottedVersionPattern.test(child)) return [key, child];
         return [key, redactValue(child, patterns, counts)];
       }),
     );

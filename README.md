@@ -37,7 +37,9 @@ Commit `mcp/tools.json` to your main branch.
 
 ### 2. Check every pull request
 
-Copy [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) into your repository's `.github/workflows/` folder. When you change your tools, save the list again and commit it with your change. The check fails if the change is breaking.
+Copy [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) into your repository's `.github/workflows/` folder. When you change your tools, save the list again and commit it with your change. The check fails if the change is breaking, or if the saved list is missing.
+
+To also catch a list that nobody saved again, set `SERVER` in the workflow to the command that starts your server. The check then asks the server for its tools and fails if the saved list differs. The comments in the file say what else to adjust.
 
 ![A pull request with the failed contract check](docs/images/pull-request-failed-check.png)
 

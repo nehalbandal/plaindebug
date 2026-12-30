@@ -37,6 +37,27 @@ test('schema diff finds breaking changes in the sample', async ({ page }) => {
   await expect(page.getByText('Property removed: query')).toBeVisible();
 });
 
+test('schema diff warns about a tool that providers may refuse', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  await page.getByRole('link', { name: '1 provider warning' }).click();
+  const warnings = page.getByRole('region', { name: 'Provider warnings' });
+  await expect(warnings.getByText('close_issue')).toBeInViewport();
+
+  const why = warnings.getByRole('button', { name: 'Why this happens' });
+  await why.click();
+  const dialog = page.getByRole('dialog', { name: 'Why a valid tool can be refused' });
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(why).toBeFocused();
+
+  // The new list is checked even without an old one.
+  await page.getByLabel('Paste the OLD tools/list response').fill('');
+  await expect(warnings.getByText('close_issue')).toBeVisible();
+  await page.getByLabel('Paste the NEW tools/list response').fill('{"tools":[]}');
+  await expect(warnings).toBeHidden();
+});
+
 test('payload inspector analyzes both samples in its worker', async ({ page }) => {
   await page.goto('/mcp-inspector/');
   const results = page.getByRole('region', { name: 'Inspection results' });

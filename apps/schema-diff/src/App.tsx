@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  checkProviders,
   diffJson,
   formatMarkdownSummary,
   redactJson,
@@ -7,6 +8,7 @@ import {
   type DiffChange,
   type JsonValue,
 } from '@plaindebug/core';
+import { ProviderWarnings } from './ProviderWarnings';
 import { baselineSample, candidateSample } from './samples';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
@@ -91,6 +93,11 @@ export default function App() {
       };
       return priority[left.category] - priority[right.category];
     });
+  // Needs only the new tool list, so it works before an old one is pasted.
+  const providerWarnings = useMemo(
+    () => candidate.value === undefined ? [] : checkProviders(candidate.value, baseline.value),
+    [baseline, candidate],
+  );
   const visibleChanges = filter === 'all'
     ? changes
     : changes.filter((change) => change.category === filter);
@@ -346,8 +353,13 @@ export default function App() {
       <section className="verdict-bar" aria-live="polite">
         <p>
           {canCompare
-            ? <><strong>{counts.breaking} breaking {counts.breaking === 1 ? 'change' : 'changes'}</strong> · {othersCount} others</>
+            ? <><strong>{counts.breaking} breaking {counts.breaking === 1 ? 'change' : 'changes'}</strong> · {othersCount} others{providerWarnings.length > 0 && ' ·'}</>
             : 'Fix the JSON errors above to see the verdict.'}
+          {providerWarnings.length > 0 && (
+            <> <a className="provider-count" href="#provider-warnings">
+              {providerWarnings.length} provider {providerWarnings.length === 1 ? 'warning' : 'warnings'}
+            </a></>
+          )}
         </p>
         <div className="verdict-actions">
           {canCompare && (
@@ -369,6 +381,7 @@ export default function App() {
               const markdown = formatMarkdownSummary(changes, {
                 redactionCount,
                 includePii,
+                providerWarnings,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
             }}
@@ -437,6 +450,8 @@ export default function App() {
               : visibleChanges.map((change) => <ChangeRow key={change.id} change={change} />)}
         </div>
       </section>
+
+      <ProviderWarnings warnings={providerWarnings} />
 
       <footer>
         Review redaction counts before sharing exported JSON.

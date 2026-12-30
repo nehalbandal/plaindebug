@@ -40,7 +40,7 @@ const maxFindingsShown = 5;
 
 function providerSection(warnings: readonly ProviderWarning[], includePii: boolean): string[] {
   if (!warnings.length) return [];
-  const rows = warnings.map(({ providers, problem, fix, sources, findings }) => {
+  const rows = warnings.map(({ providers, problem, fix, sources, basis, findings }) => {
     const shown = findings.slice(0, maxFindingsShown).map(({ tool, detail, isNew }) => {
       const name = tool === undefined ? '' : codeCell(cellText(tool, includePii));
       const extra = detail === undefined ? '' : plainCell(cellText(detail, includePii));
@@ -50,12 +50,12 @@ function providerSection(warnings: readonly ProviderWarning[], includePii: boole
     const hidden = findings.length - shown.length;
     const where = shown.join(', ') + (hidden > 0 ? ` and ${hidden} more` : '');
     const evidence = sources.map((source, index) => `[${index + 1}](${source})`).join(', ');
-    return `| ${providers.join(', ')} | ${plainCell(problem)} (evidence: ${evidence}) | ${plainCell(fix)} | ${where} |`;
+    return `| ${providers.join(', ')} | ${plainCell(problem)} (${basis === 'documented' ? 'official docs' : 'error reports'}: ${evidence}) | ${plainCell(fix)} | ${where} |`;
   });
   return [
     '### Provider warnings',
     '',
-    'One refused tool can make a provider reject the whole request. These warnings do not fail the check: they come from published evidence, not from calling the providers.',
+    'One refused tool can make a provider reject the whole request. These warnings do not fail the check: they come from official docs and published error reports, not from calling the providers.',
     '',
     '| Likely to refuse | Problem | Fix | Tools |',
     '| --- | --- | --- | --- |',

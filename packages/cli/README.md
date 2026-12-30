@@ -30,7 +30,7 @@ npx plaindebug-diff --out reports/contract-diff.md baseline.json candidate.json
 
 ## Provider warnings
 
-A tool can be valid MCP and still be refused by the AI provider, sometimes together with every other tool in the request. The report warns when Anthropic or OpenAI is likely to refuse a tool in the candidate file, and links to the evidence. The rules come from published reports, not from calling the providers, so warnings never change the exit code. [Read more](https://github.com/nehalbandal/plaindebug/blob/master/docs/problems/provider-refusals.md).
+A tool can be valid MCP and still be refused by the AI provider, sometimes together with every other tool in the request. The report warns when Anthropic or OpenAI is likely to refuse a tool in the candidate file, and links to the evidence. The rules come from official docs and published error reports, not from calling the providers, so warnings never change the exit code. [Read more](https://github.com/nehalbandal/plaindebug/blob/master/docs/problems/provider-refusals.md).
 
 ## Exit codes
 

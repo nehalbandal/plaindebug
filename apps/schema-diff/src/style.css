@@ -469,6 +469,11 @@ footer { color: #64748b; }
 .change-title-row strong { font-size: 13px; }
 .change-title-row code { font-size: 11px; }
 .value-comparison span { font-size: 11px; }
+.change-why { margin: 4px 0 0; color: #475569; font-size: 12px; line-height: 1.5; }
+.text-change { max-width: 90ch; margin: 7px 0 0; color: #334155; font-size: 12px; line-height: 1.7; overflow-wrap: anywhere; white-space: pre-wrap; }
+.text-change del, .text-change ins { padding: 1px 2px; border-radius: 3px; }
+.text-change del { color: #be123c; background: #fff1f2; }
+.text-change ins { color: #166534; background: #dcfce7; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 footer { font-size: 11px; }
 
 @media (max-width: 620px) {

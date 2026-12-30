@@ -32,7 +32,7 @@ export function isToolArray(path: string[], oldValue: JsonValue[], newValue: Jso
 }
 
 // Inputs break callers when they accept less; outputs break readers when they guarantee less.
-function isOutputPath(path: string[]) {
+export function isOutputPath(path: string[]) {
   return path.some((part, index) =>
     part === 'outputSchema' && path[index - 1] !== 'properties' && path[index - 1] !== 'tools');
 }
@@ -665,7 +665,10 @@ function compareValue(
   const key = path[path.length - 1];
   const parentIsProperties = path[path.length - 1] === 'properties';
 
-  if (key === 'description') {
+  // A property or tool can itself be named "description" or "type". Its value is then an object.
+  const isNamedSchema = isRecord(oldValue) || isRecord(newValue);
+
+  if (key === 'description' && !isNamedSchema) {
     changes.push({
       id: `${displayPath(path)}:description`,
       category: 'metadata',
@@ -677,7 +680,7 @@ function compareValue(
     return;
   }
 
-  if (key === 'type' && oldValue !== undefined && newValue !== undefined) {
+  if (key === 'type' && !isNamedSchema && oldValue !== undefined && newValue !== undefined) {
     const oldTypes = new Set(Array.isArray(oldValue) ? oldValue : [oldValue]);
     const newTypes = new Set(Array.isArray(newValue) ? newValue : [newValue]);
     const narrowed = [...oldTypes].some((type) => !allowsType(newTypes, type));

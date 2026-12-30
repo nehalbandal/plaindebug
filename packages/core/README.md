@@ -5,13 +5,16 @@ The engine behind [PlainDebug](https://plaindebug.com): find breaking changes in
 To check files from a terminal or CI, use [`@plaindebug/cli`](https://www.npmjs.com/package/@plaindebug/cli).
 
 ```js
-import { diffJson, formatMarkdownSummary, redactJson } from '@plaindebug/core';
+import { diffJson, explainChange, formatMarkdownSummary, redactJson } from '@plaindebug/core';
 
 const changes = diffJson(baseline, candidate);
 console.log(formatMarkdownSummary(changes, { redactionCount: 0 }));
+for (const change of changes) console.log(change.title, explainChange(change));
 
 const { value, count } = redactJson(payload);
 ```
+
+`compareText(before, after)` compares two descriptions word by word.
 
 Redaction is pattern-based and can miss secrets. Read the output before you share it.
 

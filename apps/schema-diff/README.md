@@ -8,11 +8,12 @@ A client-only JSON-RPC / MCP tool-schema comparison utility. Paste an older payl
 - Classify changes that can break callers as breaking: removed tools or properties, newly required inputs without a default, added or tightened limits, removed `anyOf`/`oneOf` options, removed input schemas, narrowed input types, restricted or removed input values, and inputs closed to extra properties. `outputSchema` is judged from the reader's side: a field no longer guaranteed, a wider type or a removed output schema is breaking, while new enum values are not. Tools are matched by name, including OpenAI-style `function.name`. The full rules are in [`docs/DIFF_RULES.md`](../../docs/DIFF_RULES.md).
 - Warn when Anthropic or OpenAI is likely to refuse a tool in the new list, even though it is valid MCP. The warnings also appear in the copied summary. [Why this happens](../../docs/problems/provider-refusals.md).
 - Show characters in the new list that people can't see but an AI can read, and any message they spell. [Why this matters](../../docs/problems/hidden-characters.md).
-- Surface description edits and other non-schema key changes as metadata.
+- Say in one sentence why each change matters.
+- Surface description edits and other non-schema key changes as metadata, and mark which words of a description were added or removed. Long unchanged stretches are shortened to "…".
 - Estimate token weight locally using a deterministic serialized-character-count divided by four heuristic. The estimate is for comparison only, not a provider tokenizer count.
 - Find the three largest positive string or value-size contributors to the candidate payload.
 - Copy a Markdown change summary or either side as redacted JSON.
-- Load a sample showing a renamed field, new required parameters, a widened type, an added enum value, longer descriptions, and a new tool that providers are likely to refuse and that hides a message.
+- Load a sample showing a renamed field, new required parameters, a widened type, an added enum value, a description that now says something narrower, and a new tool that providers are likely to refuse and that hides a message.
 
 ## Privacy and redaction
 

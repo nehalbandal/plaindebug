@@ -67,6 +67,13 @@ test('schema diff shows a message hidden in the sample', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Why hidden characters matter' })).toBeVisible();
 });
 
+test('schema diff marks the changed words of a description and says why it matters', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  const row = page.getByRole('article').filter({ hasText: 'Description changed' });
+  await expect(row.locator('ins').first()).toHaveText('open ');
+  await expect(row.getByText('An AI reads this text')).toBeVisible();
+});
+
 test('payload inspector shows findings for each example', async ({ page }) => {
   await page.goto('/mcp-inspector/');
   const results = page.getByRole('region', { name: 'Inspection results' });

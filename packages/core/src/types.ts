@@ -19,6 +19,12 @@ export interface DiffChange {
   sensitive?: true;
 }
 
+/** A piece of a text comparison. See `compareText`. */
+export interface TextPart {
+  kind: 'same' | 'removed' | 'added';
+  text: string;
+}
+
 export type ProviderRule = 'root-union' | 'tool-name' | 'too-many-tools' | 'duplicate-name' | 'property-key';
 
 export interface ProviderFinding {

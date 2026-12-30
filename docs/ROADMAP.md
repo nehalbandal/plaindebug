@@ -11,29 +11,40 @@ Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATE
 | Share debugging data safely | JSON, JSON Lines and plain text logs, on the website and in the CLI | Redaction rules suited to RAG chunks and agent traces |
 | Catch changes that break an AI system | MCP, OpenAI and Anthropic tool definitions | Structured-output schemas |
 
+## Shipped, and still on trial
+
+The problems are well evidenced; demand for small tools that solve them is not. So each item started small and has a reason to stop. All of these are in 0.4.0, on the website and in the CLI.
+
+| Item | What it does | Drop or rethink it if |
+| --- | --- | --- |
+| **Provider warnings** | Warns when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)). Never blocks | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
+| **Hidden characters and clearer description changes** | Flags invisible Unicode ([the problem](problems/hidden-characters.md)) and never blocks. Every change says why it matters, and the website marks the changed words of a description | Normal text such as emoji or right-to-left languages triggers it |
+| **Broken tool lists** | Blocks a schema that gets the whole list refused, with a setting for the oldest MCP version. Warns when a list is only one page | Apps stop refusing such lists, or a block turns out to be wrong |
+| **Clean logs and session files** | The Redactor at `/redact/` and the CLI command `redact`: JSON, JSON Lines and plain text, with the same label for the same value and a report of what was hidden | Nobody outside the project reports a missed or over-hidden value by the end of March 2027 |
+
+Provider warnings do not call the real APIs. Before any of their rules may block a PR, confirm that rule against the provider, which needs an API key.
+
 ## Open work
 
-Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-sharing problems. Nehal decides what gets built. The problems are well evidenced; demand for small tools that solve them is not, so each item starts small and has a reason to stop.
+Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-sharing problems. Nehal decides what gets built.
 
 | Order | Item | First version | Stop if |
 | --- | --- | --- | --- |
-| 1 | **Provider compatibility check**: warn when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)) | Built for the website, CLI and PR report on 2026-12-30, as warnings only | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
-| 2 | **Hidden characters and clearer description changes** in the diff | Built on 2026-12-30: invisible Unicode is flagged on the website, CLI and PR report, as warnings only ([the problem](problems/hidden-characters.md)). Every change says why it matters, and the website marks the changed words of a description | Normal text such as emoji or right-to-left languages triggers it |
-| 3 | **Clean session files and logs for sharing** | Built on 2026-12-30 for the website and the CLI (`redact`). On the website it is a tool of its own, the Redactor at `/redact/`: JSON Lines and plain text, with the same label for the same value (`[EMAIL_1]`) and a report of what was hidden | Nobody outside the project reports a missed or over-hidden value within three months |
-| 4 | **Response-schema diff** for structured outputs | Recognise OpenAI's `response_format`, and add a "this is a response schema" switch. Today a plain response schema is judged as an input, so its verdicts are backwards | Nobody mentions it within three months |
-| 5 | **Test saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
-
-Item 1 ships without calling the real APIs. Before any of its rules may block a PR, confirm that rule against the provider, which needs an API key.
+| 1 | **Response-schema diff** for structured outputs | Recognise OpenAI's `response_format`, and add a "this is a response schema" switch. Today a plain response schema is judged as an input, so its verdicts are backwards | Nobody mentions it within three months |
+| 2 | **Test saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
 
 Small follow-ups:
 
-- Count repeated identical tool calls in a session file, once item 3 can read them.
+- Count repeated identical tool calls in a session file, which the Redactor can now read.
+- Let the CLI compare UTF-16 files, which `>` saves in Windows PowerShell. `redact` already reads them, through `decodeText` in core. The README needs a workaround until then.
 
 ### Waiting for an npm release
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.4.0: nothing yet.
+Since 0.4.0:
+
+- The description of `@plaindebug/cli` on npm mentions `redact`.
 
 ## Split on the next big edit
 

@@ -43,6 +43,8 @@ Copy [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) into y
 
 To also catch a list that nobody saved again, set `SERVER` in the workflow to the command that starts your server. The check then asks the server for its tools and fails if the saved list differs. The comments in the file say what else to adjust.
 
+A change that introduces a schema without `type: "object"` at its top level fails the check, because apps can refuse the whole tool list. MCP 2026-07-28 allows it for outputs: if every app that uses your tools supports that version, set `MCP_VERSION` in the workflow, or pass `--mcp-version 2026-07-28` in a terminal.
+
 ![A pull request with the failed contract check](docs/images/pull-request-failed-check.png)
 
 A failed check does not block merging by itself. To block it, add `contract-diff` as a required status check in your branch protection rules. The workflow only runs when the files in its `paths` filter change, so remove that filter first; otherwise other pull requests wait on a check that never runs.
@@ -99,4 +101,4 @@ For a Cloudflare Workers Git deployment, set the project root to the repository 
 npx wrangler deploy --config ./wrangler.jsonc
 ```
 
-This publishes `./dist`, which holds the landing page and both tools. Do not publish `apps/web/dist`, which holds only the landing page.
+This publishes `./dist`, which holds the landing page and all three tools. Do not publish `apps/web/dist`, which holds only the landing page.

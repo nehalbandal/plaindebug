@@ -7,7 +7,8 @@ People building with AI (MCP servers, tool-calling apps, agents, RAG pipelines) 
 
 We solve **only** those two problems with a tiny, zero-login toolkit:
 - A **website** to compare two snapshots side-by-side and scrub private data before sharing.
-- A **command line tool** and **automatic PR check** that flag breaking changes before code is merged.
+- A **command line tool** that does both in a terminal.
+- An **automatic PR check** that flags breaking changes before code is merged.
 
 ## 2. The 2 Problems We Solve
 - **P1 — Catch changes that break an AI system:** Removed tools, renamed parameters, newly required inputs without defaults, narrowed allowed values, and broken output shapes, caught *before* they reach production.
@@ -22,8 +23,8 @@ MCP was the starting point and is still the best-covered case.
 
 | Problem | Works today | Not built yet |
 | --- | --- | --- |
-| P1 | Tool definitions in MCP, OpenAI and Anthropic formats. Says why each change matters, and marks the changed words of a description. Also warns when Anthropic or OpenAI is likely to refuse a tool, and when text has hidden characters | Structured-output (response) schemas, which would need output-side rules |
-| P2 | On the website: any JSON, JSON Lines (AI session files) and plain text logs | A command for the terminal |
+| P1 | Tool definitions in MCP, OpenAI and Anthropic formats. Says why each change matters, and marks the changed words of a description. Flags a schema that makes apps refuse the whole tool list. Also warns when Anthropic or OpenAI is likely to refuse a tool, when text has hidden characters, and when a list is only one page | Structured-output (response) schemas, which would need output-side rules |
+| P2 | On the website and in the CLI: any JSON, JSON Lines (AI session files) and plain text logs | Redaction rules suited to RAG chunks and agent traces |
 
 Public pages claim only what is in the "Works today" column.
 

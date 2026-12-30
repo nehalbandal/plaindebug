@@ -38,7 +38,8 @@ Since 0.3.0:
 - Every change says why it matters: a new "Why it matters" column in the Markdown report, and a `why` field in the JSON report. A script that reads the Markdown table by column needs a look.
 - Fixed: a breaking change to an input named `description` was reported as "Description changed" and passed the check. **It now fails the check.**
 - Fixed: any edit to an input named `type` was reported as breaking.
-- An input or output schema that does not say `type: "object"` at its top level is now breaking, because apps refuse the whole list. For outputs this applies only up to MCP 2025-11-25, so a list saved over 2026-07-28 passes. **Checks that passed can now fail.**
+- An input or output schema that does not say `type: "object"` at its top level is now breaking, because apps refuse the whole list. For outputs this applies only up to MCP 2025-11-25: `--mcp-version 2026-07-28` turns it off. **Checks that passed can now fail.**
+- When the PR check template moves to 0.4, add an `MCP_VERSION` setting to it that is passed as `--mcp-version`. The option does not exist in 0.3, so it cannot be added earlier.
 - A tool list that is only one page (`nextCursor`) gets a warning in the report, and `incompleteLists` in the JSON report.
 - Core also exports `explainChange`, `compareText` and `findIncompleteLists`.
 

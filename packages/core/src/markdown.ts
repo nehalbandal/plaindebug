@@ -1,13 +1,15 @@
 import { explainChange } from './explain.ts';
 import { revealHidden } from './hidden.ts';
 import { redactChange, redactText } from './redaction.ts';
-import type { ChangeCategory, DiffChange, HiddenCharacters, ProviderWarning, ToolListSide } from './types.ts';
+import type { ChangeCategory, DiffChange, HiddenCharacters, McpVersion, ProviderWarning, ToolListSide } from './types.ts';
 
 export interface MarkdownSummaryOptions {
   redactionCount: number;
   includePii?: boolean;
   hiddenCharacters?: readonly HiddenCharacters[];
   providerWarnings?: readonly ProviderWarning[];
+  /** The version the changes were judged for. Named in the report unless it is the default. */
+  mcpVersion?: McpVersion;
   incompleteLists?: readonly ToolListSide[];
 }
 
@@ -122,6 +124,9 @@ export function formatMarkdownSummary(
     '',
     `**Sensitive values redacted from JSON exports:** ${options.redactionCount}`,
     '',
+    ...(options.mcpVersion === '2026-07-28'
+      ? ['**Checked for:** apps that support MCP 2026-07-28 or newer. Older apps may refuse these tools.', '']
+      : []),
     ...incompleteNote(options.incompleteLists ?? []),
     '| Category | Path | Change | Why it matters |',
     '| --- | --- | --- | --- |',

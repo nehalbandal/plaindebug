@@ -11,6 +11,7 @@ import {
   type ChangeCategory,
   type DiffChange,
   type JsonValue,
+  type McpVersion,
 } from '@plaindebug/core';
 import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
@@ -59,6 +60,7 @@ export default function App() {
   const [baselineText, setBaselineText] = useState(pretty(baselineSample));
   const [candidateText, setCandidateText] = useState(pretty(candidateSample));
   const [filter, setFilter] = useState<Filter>('all');
+  const [mcpVersion, setMcpVersion] = useState<McpVersion>('2025-11-25');
   const [includePii, setIncludePii] = useState(true);
   const [copyMessage, setCopyMessage] = useState('');
   const [automationOpen, setAutomationOpen] = useState(false);
@@ -90,7 +92,7 @@ export default function App() {
   const baseline = useMemo(() => parseInput(baselineText), [baselineText]);
   const candidate = useMemo(() => parseInput(candidateText), [candidateText]);
   const changes = (baseline.value !== undefined && candidate.value !== undefined
-    ? diffJson(baseline.value, candidate.value)
+    ? diffJson(baseline.value, candidate.value, { mcpVersion })
     : []).sort((left, right) => {
       const priority: Record<ChangeCategory, number> = {
         breaking: 0,
@@ -106,6 +108,12 @@ export default function App() {
   );
   const providerWarnings = useMemo(
     () => candidate.value === undefined ? [] : checkProviders(candidate.value, baseline.value),
+    [baseline, candidate],
+  );
+  // Asked only when the answer matters, and still shown after the answer removes the change.
+  const versionMatters = useMemo(
+    () => baseline.value !== undefined && candidate.value !== undefined
+      && diffJson(baseline.value, candidate.value).some(({ title }) => title.startsWith('Output schema without type')),
     [baseline, candidate],
   );
   const incompleteLists = findIncompleteLists(baseline.value, candidate.value);
@@ -400,6 +408,7 @@ export default function App() {
                 hiddenCharacters,
                 providerWarnings,
                 incompleteLists,
+                mcpVersion: versionMatters ? mcpVersion : undefined,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
             }}
@@ -457,6 +466,15 @@ export default function App() {
             <p className="eyebrow">SEMANTIC ANALYSIS</p>
             <h2>Changes <span className="change-total">{changes.length}</span></h2>
           </div>
+          {versionMatters && (
+            <label className="version-choice">
+              Oldest MCP version your users' apps support
+              <select value={mcpVersion} onChange={(event) => setMcpVersion(event.target.value as McpVersion)}>
+                <option value="2025-11-25">2025-11-25 or older</option>
+                <option value="2026-07-28">2026-07-28 or newer</option>
+              </select>
+            </label>
+          )}
         </div>
         <nav className="filter-pills" aria-label="Filter changes">
           {filters.map((item) => (

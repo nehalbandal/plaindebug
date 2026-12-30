@@ -19,6 +19,17 @@ export interface DiffChange {
   sensitive?: true;
 }
 
+/**
+ * The oldest MCP version that the apps using the tools support. `2025-11-25` also stands for
+ * every older version. No other versions differ in how we judge a change.
+ */
+export type McpVersion = '2025-11-25' | '2026-07-28';
+
+export interface DiffOptions {
+  /** Default: `2025-11-25`. */
+  mcpVersion?: McpVersion;
+}
+
 /** One of the two compared files. */
 export type ToolListSide = 'baseline' | 'candidate';
 

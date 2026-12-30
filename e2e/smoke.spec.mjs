@@ -66,6 +66,20 @@ test('schema diff says when a tool list is only one page', async ({ page }) => {
   await expect(page.getByText('The new tool list is incomplete.')).toBeHidden();
 });
 
+test('schema diff asks for the MCP version only when it matters', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  const version = page.getByLabel("Oldest MCP version your users' apps support");
+  await expect(version).toBeHidden();
+  const list = (outputSchema) => JSON.stringify({ tools: [{ name: 'find', inputSchema: { type: 'object' }, outputSchema }] });
+  await page.getByLabel('Paste the OLD tools/list response').fill(list({ type: 'object', properties: {} }));
+  await page.getByLabel('Paste the NEW tools/list response').fill(list({ properties: {} }));
+  await expect(page.getByText('1 breaking change')).toBeVisible();
+  await version.selectOption('2026-07-28 or newer');
+  await expect(page.getByText('0 breaking changes')).toBeVisible();
+  await version.selectOption('2025-11-25 or older');
+  await expect(page.getByText('1 breaking change')).toBeVisible();
+});
+
 test('schema diff shows a message hidden in the sample', async ({ page }) => {
   await page.goto('/schema-diff/');
   await page.getByRole('link', { name: 'hidden characters in 1 place' }).click();

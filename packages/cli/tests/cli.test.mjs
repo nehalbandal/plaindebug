@@ -283,6 +283,7 @@ test('rejects unknown option values and an unwritable output path', (t) => {
   for (const [args, message] of [
     [['--format', 'xml'], /Invalid --format value/],
     [['--fail-on', 'all'], /Invalid --fail-on value/],
+    [['--mcp-version', '2025-06-18'], /Invalid --mcp-version value '2025-06-18'. Expected '2025-11-25' \(also for older/],
     // A file cannot also be a directory.
     [['--out', join(baselinePath, 'report.md')], /Unable to write output file/],
   ]) {
@@ -299,7 +300,15 @@ test('fails when an output schema would get the whole list refused', (t) => {
   );
   const result = runCli([baselinePath, candidatePath]);
   assert.equal(result.status, 1);
-  assert.match(result.stdout, /Output schema without type "object" \| Apps using MCP 2025-11-25/);
+  assert.match(result.stdout, /Output schema without type "object" \| Apps on MCP 2025-11-25/);
+
+  const newer = runCli(['--mcp-version', '2026-07-28', baselinePath, candidatePath]);
+  assert.equal(newer.status, 0);
+  assert.match(newer.stdout, /Checked for/);
+  const json = runCli(['--mcp-version', '2026-07-28', '--format', 'json', baselinePath, candidatePath]);
+  assert.equal(JSON.parse(json.stdout).mcpVersion, '2026-07-28');
+  const older = runCli(['--mcp-version', '2025-11-25', baselinePath, candidatePath]);
+  assert.equal(older.stdout, result.stdout);
 });
 
 test('warns about an incomplete list without changing the exit code or showing the cursor', (t) => {

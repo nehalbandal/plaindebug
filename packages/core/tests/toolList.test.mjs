@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { diffJson, findIncompleteLists, formatMarkdownSummary } from '../src/index.ts';
+import { diffJson, explainChange, findIncompleteLists, formatMarkdownSummary } from '../src/index.ts';
 
 const properties = { id: { type: 'string' } };
 const good = { type: 'object', properties };
@@ -48,23 +48,28 @@ test('blocks an input schema that makes apps reject the whole list, in every MCP
   assert.deepEqual(diffJson([], [{ name: 't', input_schema: { properties } }]).map(({ title }) => title), ['Tool added: t']);
 });
 
-// Official servers rewrite these for older apps, so the file does not show what those receive.
-test('allows any output schema in a list saved over MCP 2026-07-28', () => {
-  const saved = { resultType: 'complete', ttlMs: 0, cacheScope: 'private' };
+test('allows any output schema only when every app supports MCP 2026-07-28', () => {
+  const show = (changes) => changes.map(({ category, title }) => `${category}: ${title}`);
   const list = (schema, extra) => ({ ...extra, tools: [tool(schema)] });
-  const blocks = (before, after) => diffJson(before, after).some(({ title }) => title === 'Output schema without type "object"');
-  for (const extra of [saved, { ttlMs: 0 }, { cacheScope: 'private' }]) {
-    assert.ok(!blocks({ tools: [] }, list({ type: 'array' }, extra)));
-    assert.ok(!blocks({ tools: [] }, { result: list({ type: 'array' }, extra) }));
-  }
-  assert.ok(blocks({ tools: [] }, list({ type: 'array' })));
-  // It was fine over the new version, but older apps receive it unchanged.
-  assert.ok(blocks(list({ type: 'array' }, saved), list({ type: 'array' })));
+  const array = { type: 'array' };
+  const newer = { mcpVersion: '2026-07-28' };
+  assert.deepEqual(show(diffJson({ tools: [] }, list(array), newer)), ['additive: Tool added: t']);
+  assert.deepEqual(diffJson({ tools: [] }, list(array), { mcpVersion: '2025-11-25' }), diffJson({ tools: [] }, list(array)));
   // Code that reads the result still breaks when its shape changes.
-  assert.deepEqual(
-    diffJson(list({ type: 'object' }, saved), list({ type: 'array' }, saved)).map(({ category, title }) => `${category}: ${title}`),
-    ['breaking: Output type expanded'],
-  );
+  assert.deepEqual(show(diffJson(list({ type: 'object' }), list(array), newer)), ['breaking: Output type expanded']);
+  // Inputs must be an object in every version.
+  const input = { tools: [{ name: 't', inputSchema: { properties } }] };
+  assert.ok(show(diffJson({ tools: [] }, input, newer)).includes('breaking: Input schema without type "object"'));
+
+  // How the list was saved adds a hint but never changes the verdict.
+  for (const extra of [{ resultType: 'complete' }, { ttlMs: 0 }, { cacheScope: 'private' }]) {
+    const saved = diffJson({ tools: [] }, list(array, extra)).find(({ category }) => category === 'breaking');
+    assert.equal(saved.title, `${rejected.slice(10)} in a list saved over MCP 2026-07-28`);
+    assert.match(explainChange(saved), /save the list again over 2025-11-25/);
+    assert.ok(!show(diffJson({ tools: [] }, list(array, extra), newer)).some((title) => title.startsWith('breaking')));
+  }
+  assert.ok(!formatMarkdownSummary([], { redactionCount: 0, mcpVersion: '2025-11-25' }).includes('Checked for'));
+  assert.match(formatMarkdownSummary([], { redactionCount: 0, ...newer }), /Checked for:\*\* apps that support MCP 2026-07-28/);
 });
 
 test('uses the same path as the rest of the diff in every format', () => {

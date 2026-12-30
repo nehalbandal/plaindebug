@@ -34,7 +34,13 @@ Changes are listed with the breaking ones first. Each has one sentence on why it
 
 ## Schemas that get the whole list refused
 
-MCP apps can refuse every tool when one `inputSchema` or `outputSchema` does not say `type: "object"` at its top level. A change that introduces this is breaking. MCP 2026-07-28 allows it for outputs, so it does not block when the candidate file shows that version (`resultType`, `ttlMs` or `cacheScope` beside `tools`). If your server adapts its list for older apps, save the list the way those apps see it, which is what MCP Inspector does by default.
+MCP apps can refuse every tool when one `inputSchema` or `outputSchema` does not say `type: "object"` at its top level. A change that introduces this is breaking. MCP 2026-07-28 allows it for outputs. If all apps that use your tools support that version, say so:
+
+```sh
+npx plaindebug-diff --mcp-version 2026-07-28 baseline.json candidate.json
+```
+
+The default, `2025-11-25`, also covers older versions. Some servers adapt their list for older apps, so save it the way those apps see it. MCP Inspector does that by default.
 
 ## Incomplete tool lists
 

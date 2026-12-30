@@ -621,6 +621,8 @@ footer { font-size: 11px; }
 .hidden-text { font: 11px/1.7 ui-monospace, monospace; overflow-wrap: anywhere; }
 .hidden-text mark { border-radius: 3px; color: #92400e; background: #fef3c7; }
 .provider-count { color: #b45309; font-weight: 600; }
+.version-choice { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; color: #475569; font-size: 13px; }
+.version-choice select { padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 6px; color: #0f172a; background: #fff; font: inherit; }
 .incomplete-note { margin: 13px 0; padding: 10px 14px; border: 1px solid #fcd34d; border-radius: 8px; color: #92400e; background: #fffbeb; font-size: 13px; line-height: 1.55; }
 .provider-heading { padding: 17px 18px 13px; }
 .provider-why { padding: 0; border: 0; color: #0369a1; background: transparent; font: inherit; text-decoration: underline; }

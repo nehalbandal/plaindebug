@@ -1,4 +1,7 @@
-import type { DiffChange, JsonValue, ToolListSide } from './types.ts';
+import type { DiffChange, JsonValue, McpVersion, ToolListSide } from './types.ts';
+
+/** The values of `DiffOptions.mcpVersion`, with the default first. */
+export const mcpVersions: readonly McpVersion[] = ['2025-11-25', '2026-07-28'];
 
 type JsonObject = { [key: string]: JsonValue };
 
@@ -34,7 +37,8 @@ export function findIncompleteLists(baseline: JsonValue | undefined, candidate: 
   ];
 }
 
-// MCP 2026-07-28 requires these beside `tools`, and older versions do not have them.
+// MCP 2026-07-28 requires these beside `tools`. Not every tool keeps them when it saves a list,
+// so they may only add a hint, never decide a verdict.
 const isSavedOverNewMcp = (page: JsonObject | undefined) =>
   page !== undefined && ['resultType', 'ttlMs', 'cacheScope'].some((key) => Object.hasOwn(page, key));
 
@@ -43,29 +47,32 @@ const isRejected = (schema: JsonValue | undefined) => isRecord(schema) && schema
 /**
  * A schema must say `type: "object"` itself. The official SDKs refuse the whole tool list when
  * one tool does not, also when the type is behind a `$ref`. So this needs the documents as
- * written, before references are expanded.
- *
- * MCP 2026-07-28 dropped the rule for outputs only. Official servers rewrite such an output for
- * older apps, so a list saved over the new version does not show what those apps receive.
+ * written, before references are expanded. MCP 2026-07-28 dropped the rule for outputs only.
  */
-export function findRejectedSchemas(baseline: JsonValue, candidate: JsonValue): DiffChange[] {
+export function findRejectedSchemas(
+  baseline: JsonValue,
+  candidate: JsonValue,
+  mcpVersion: McpVersion = '2025-11-25',
+): DiffChange[] {
   const before = findToolList(baseline);
   const after = findToolList(candidate);
   if (!before || !after) return [];
   const oldTools = new Map(before.tools.filter(isRecord).map((tool) => [tool.name, tool]));
   const found = new Map<string, DiffChange>();
-  const sides = [
-    { key: 'inputSchema', title: 'Input schema without type "object"', newMcpAllows: false },
-    { key: 'outputSchema', title: 'Output schema without type "object"', newMcpAllows: true },
+  // Official servers rewrite such an output for older apps, which this file then does not show.
+  const hint = isSavedOverNewMcp(after.page) ? ' in a list saved over MCP 2026-07-28' : '';
+  const rules = [
+    { key: 'inputSchema', title: 'Input schema without type "object"' },
+    ...(mcpVersion === '2025-11-25'
+      ? [{ key: 'outputSchema', title: `Output schema without type "object"${hint}` }]
+      : []),
   ];
-  for (const { key, title, newMcpAllows } of sides) {
-    if (newMcpAllows && isSavedOverNewMcp(after.page)) continue;
-    const wasAllowed = newMcpAllows && isSavedOverNewMcp(before.page);
+  for (const { key, title } of rules) {
     for (const tool of after.tools) {
       if (!isRecord(tool) || typeof tool.name !== 'string') continue;
       const schema = tool[key];
       const oldSchema = oldTools.get(tool.name)?.[key];
-      if (!isRecord(schema) || !isRejected(schema) || (isRejected(oldSchema) && !wasAllowed)) continue;
+      if (!isRecord(schema) || !isRejected(schema) || isRejected(oldSchema)) continue;
       const path = `${after.path}.${tool.name}.${key}.type`;
       const oldType = isRecord(oldSchema) ? oldSchema.type : undefined;
       found.set(path, {

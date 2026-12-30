@@ -37,7 +37,7 @@ Pages send `no-transform` (see `apps/web/public/_headers`), so that Cloudflare d
 | `/mcp-inspector/` | 527 |
 | `/redact/` | 730 |
 | `/learn/contract-diffs/` | 10,834 |
-| `/learn/payload-redaction/` | 5,751 |
+| `/learn/payload-redaction/` | 5,886 |
 | `/learn/schema-inspection/` | 3,921 |
 
 **Act when a page's HTML passes 20 KB:** shorten or split the page. If that is not enough, weigh compression against the injected scripts again.

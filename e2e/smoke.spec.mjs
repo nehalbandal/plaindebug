@@ -66,6 +66,23 @@ test('schema diff says when a tool list is only one page', async ({ page }) => {
   await expect(page.getByText('The new tool list is incomplete.')).toBeHidden();
 });
 
+test('schema diff says what it checks, also when nothing changed', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  const links = page.getByRole('button', { name: 'What we check' });
+  const dialog = page.getByRole('dialog', { name: 'What we check' });
+  await expect(links).toHaveCount(1);
+  await links.click();
+  await expect(dialog.getByRole('heading', { name: 'What we cannot tell you' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(links).toBeFocused();
+
+  await page.getByLabel('Paste the OLD tools/list response').fill('{"tools":[]}');
+  await page.getByLabel('Paste the NEW tools/list response').fill('{"tools":[]}');
+  await expect(page.getByText('No semantic changes detected.')).toBeVisible();
+  await links.nth(1).click();
+  await expect(dialog).toBeVisible();
+});
+
 test('schema diff asks for the MCP version only when it matters', async ({ page }) => {
   await page.goto('/schema-diff/');
   const version = page.getByLabel("Oldest MCP version your users' apps support");

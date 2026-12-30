@@ -18,7 +18,7 @@ Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-s
 | Order | Item | First version | Stop if |
 | --- | --- | --- | --- |
 | 1 | **Provider compatibility check**: warn when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)) | Built for the website, CLI and PR report on 2026-12-30, as warnings only | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
-| 2 | **Hidden characters and clearer description changes** in the diff | Built on 2026-12-30: invisible Unicode is flagged on the website, CLI and PR report, as warnings only ([the problem](problems/hidden-characters.md)). Next: show description edits word by word, and add one line on why each change matters | Normal text such as emoji or right-to-left languages triggers it |
+| 2 | **Hidden characters and clearer description changes** in the diff | Built on 2026-12-30: invisible Unicode is flagged on the website, CLI and PR report, as warnings only ([the problem](problems/hidden-characters.md)). On hold since 2026-12-30: show description edits word by word, and add one line on why each change matters | Normal text such as emoji or right-to-left languages triggers it |
 | 3 | **Clean session files and logs for sharing** | JSON Lines and plain text in the browser, and a CLI `redact` command. The same value always gets the same label (`[EMAIL_1]`), with a report of what was removed | Nobody outside the project reports a missed or over-hidden value within three months |
 | 4 | **Response-schema diff** for structured outputs | Recognise OpenAI's `response_format`, and add a "this is a response schema" switch. Today a plain response schema is judged as an input, so its verdicts are backwards | Nobody mentions it within three months |
 | 5 | **Test saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
@@ -42,7 +42,7 @@ From the code audit on 2026-12-29. Not worth a change on its own: split when a l
 
 | File | Lines then | Split out |
 | --- | --- | --- |
-| `apps/mcp-inspector/src/workers/tokenizer.worker.ts` | 966 | Lint rules and format detection (untested today), then tokenizer loading |
+| `apps/mcp-inspector/src/workers/analysis.worker.ts` | 966 | Lint rules and format detection (barely tested today) |
 | `packages/core/src/analysis.ts` | 794 | `$ref` expansion, `allOf` joining, tool annotation hints |
 | `apps/schema-diff/src/style.css` | 613 | Styles by panel |
 | `apps/schema-diff/src/App.tsx` | 511 | One panel at a time into components |

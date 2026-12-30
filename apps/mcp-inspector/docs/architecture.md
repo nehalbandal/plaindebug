@@ -1,7 +1,7 @@
 # Architecture & Diagnostic Invariants
 
 ## Design Principles
-- **Zero backend & no silent repair:** Parsing, tokenization, and linting run locally in the browser. Invalid JSON is never auto-repaired before validation.
+- **Zero backend & no silent repair:** Parsing and linting run locally in the browser. Invalid JSON is never auto-repaired before validation.
 - **Light-first diagnostic hierarchy:** `slate-50` canvas, `slate-200` borders, dark payload editor, compact structural stats, deterministic lint findings, and a sticky editor/minifier column on large viewports.
 - **Local-only data handling:** The UI does not upload pasted payloads; redaction is pattern-based and users review the result before sharing.
 
@@ -11,7 +11,7 @@
 3. **Embedded `content[].text` check:** For strings whose trimmed content starts with `{` or `[`, attempts a secondary `JSON.parse`. Failures surface as non-blocking warnings.
 
 ## Local Analysis
-- `src/workers/tokenizer.worker.ts` handles tokenizer initialization, parsing/attribution, and deterministic lint analysis off the main thread.
+- `src/workers/analysis.worker.ts` handles parsing/attribution and deterministic lint analysis off the main thread. Token counts are estimated at four bytes per token: a real tokenizer needs a download of about 2 MB, which delayed the first findings.
 - Lint rules live in the worker: `buildLintFindings` (duplicate descriptions, oversized definitions, deep schema nesting) and `buildRuntimeLintFindings` (large text, inline blobs, unpaginated arrays, repeated keys).
 - `src/components/MinifierDiff.tsx` only removes lossless outer JSON whitespace. Embedded `content[].text` remains unchanged; compare, copy, and apply actions are local.
-- Keep tokenizer and worker behavior deterministic. UI changes should not alter the worker message contract or analysis results.
+- Keep worker behavior deterministic. UI changes should not alter the worker message contract or analysis results.

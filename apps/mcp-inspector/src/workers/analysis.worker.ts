@@ -1,4 +1,3 @@
-import Tokenizer, { type Encoding } from 'ai-tokenizer';
 import type {
   AnalysisResult,
   CategoryBreakdown,
@@ -7,13 +6,10 @@ import type {
   PayloadMode,
   TokenCategory,
   ToolAttribution,
-  WorkerInitializationStatus,
   WorkerRequest,
   WorkerResponse,
-  WorkerStatusMessage,
 } from '../types/payload';
 
-type EncodingId = WorkerRequest['encoding'];
 type PayloadFormat = AnalysisResult extends { format: infer F } ? F : string;
 
 interface NormalizedTool {
@@ -21,16 +17,6 @@ interface NormalizedTool {
   descriptionText: string;
   schemaValue: unknown;
   rawTool: unknown;
-}
-
-type TokenizerLike = {
-  encode: (text: string) => unknown;
-};
-
-interface TokenizerInitialization {
-  tokenizer: TokenizerLike;
-  resultEncoding: AnalysisResult['encoding'];
-  workerStatus: WorkerInitializationStatus;
 }
 
 const CATEGORY_LABELS: Record<TokenCategory, string> = {
@@ -42,196 +28,15 @@ const CATEGORY_LABELS: Record<TokenCategory, string> = {
 };
 
 const encoder = new TextEncoder();
-const tokenizerCache = new Map<string, Promise<TokenizerInitialization>>();
-let warnedEncodeShape = false;
 
 function byteLength(text: string): number {
   return encoder.encode(text).length;
 }
 
-function estimateTokensFromBytes(text: string): number {
-  return Math.max(1, Math.ceil(byteLength(text) / 4));
-}
-
-function reportWorkerStatus(status: WorkerInitializationStatus): void {
-  const message: WorkerStatusMessage = { type: 'worker-status', status };
-  self.postMessage(message);
-}
-
-function createByteEstimatorInitialization(
-  encoding: string,
-  reason: string
-): TokenizerInitialization {
-  return {
-    tokenizer: {
-      encode: (text: string) => ({
-        length: estimateTokensFromBytes(text),
-      }),
-    },
-    resultEncoding: 'byte_estimator',
-    workerStatus: {
-      status: 'fallback',
-      encoding,
-      initMessage: `Fallback to byte estimator: ${reason}`,
-      lastInitAt: new Date().toISOString(),
-    },
-  };
-}
-
-function countTokens(text: string, tokenizer: TokenizerLike): number {
-  if (!text) return 0;
-
-  let encoded: unknown;
-  try {
-    encoded = tokenizer?.encode?.(text);
-  } catch {
-    return estimateTokensFromBytes(text);
-  }
-
-  if (Array.isArray(encoded)) {
-    return encoded.length;
-  }
-
-  if (
-    encoded !== null &&
-    typeof encoded === 'object' &&
-    typeof (encoded as { length?: unknown }).length === 'number'
-  ) {
-    return (encoded as { length: number }).length;
-  }
-
-  if (!warnedEncodeShape) {
-    warnedEncodeShape = true;
-    console.warn('[tokenizer.worker] Unexpected encode() return value:', encoded);
-  }
-
-  return estimateTokensFromBytes(text);
-}
-
-function isEncodingId(value: unknown): value is EncodingId {
-  return (
-    value === 'claude' ||
-    value === 'cl100k_base' ||
-    value === 'o200k_base'
-  );
-}
-
-function isNumericRecord(value: unknown): value is Record<string, number> {
-  return (
-    isPlainObject(value) &&
-    Object.values(value).every((entry) => Number.isFinite(entry))
-  );
-}
-
-function isEncodingData(value: unknown): value is Encoding {
-  if (
-    !isPlainObject(value) ||
-    typeof value.name !== 'string' ||
-    value.name.length === 0 ||
-    typeof value.pat_str !== 'string' ||
-    !isNumericRecord(value.special_tokens) ||
-    !isNumericRecord(value.stringEncoder) ||
-    !isPlainObject(value.decoder) ||
-    !Array.isArray(value.binaryEncoder)
-  ) {
-    return false;
-  }
-
-  try {
-    new RegExp(value.pat_str, 'ug');
-  } catch {
-    return false;
-  }
-
-  for (const entry of value.binaryEncoder) {
-    if (
-      !Array.isArray(entry) ||
-      entry.length < 2 ||
-      !(entry[0] instanceof Uint8Array) ||
-      typeof entry[1] !== 'number' ||
-      !Number.isFinite(entry[1])
-    ) {
-      return false;
-    }
-  }
-
-  return Object.values(value.decoder).every(
-    (entry) => typeof entry === 'string' || entry instanceof Uint8Array
-  );
-}
-
-async function loadEncoding(encoding: EncodingId): Promise<Encoding> {
-  switch (encoding) {
-    case 'claude':
-      return import('ai-tokenizer/encoding/claude');
-    case 'cl100k_base':
-      return import('ai-tokenizer/encoding/cl100k_base');
-    case 'o200k_base':
-      return import('ai-tokenizer/encoding/o200k_base');
-  }
-
-  const exhaustiveCheck: never = encoding;
-  throw new Error(`Unsupported tokenizer encoding: ${exhaustiveCheck}`);
-}
-
-async function getTokenizer(
-  requestedEncoding: unknown
-): Promise<TokenizerInitialization> {
-  if (!isEncodingId(requestedEncoding)) {
-    const encoding =
-      typeof requestedEncoding === 'string' && requestedEncoding.length > 0
-        ? requestedEncoding
-        : 'unknown';
-    const reason =
-      encoding === 'unknown'
-        ? 'No encoding was requested.'
-        : `Unsupported encoding "${encoding}".`;
-    const initialization = createByteEstimatorInitialization(
-      encoding,
-      reason
-    );
-    console.warn('[tokenizer.worker]', initialization.workerStatus.initMessage);
-    reportWorkerStatus(initialization.workerStatus);
-    return initialization;
-  }
-
-  const key = requestedEncoding;
-  const cached = tokenizerCache.get(key);
-  if (cached) {
-    const initialization = await cached;
-    reportWorkerStatus(initialization.workerStatus);
-    return initialization;
-  }
-
-  const promise = (async (): Promise<TokenizerInitialization> => {
-    try {
-      const encodingData = await loadEncoding(key);
-      if (!isEncodingData(encodingData)) {
-        throw new Error(`Invalid encoding data for "${key}".`);
-      }
-      return {
-        tokenizer: new Tokenizer(encodingData),
-        resultEncoding: key,
-        workerStatus: {
-          status: 'ready',
-          encoding: key,
-          initMessage: 'Initialized encoder',
-          lastInitAt: new Date().toISOString(),
-        },
-      };
-    } catch (err) {
-      const reason =
-        err instanceof Error ? err.message : 'Tokenizer initialization failed.';
-      const initialization = createByteEstimatorInitialization(key, reason);
-      console.warn('[tokenizer.worker]', initialization.workerStatus.initMessage);
-      return initialization;
-    }
-  })();
-
-  tokenizerCache.set(key, promise);
-  const initialization = await promise;
-  reportWorkerStatus(initialization.workerStatus);
-  return initialization;
+// About four bytes per token. The limits below are rules of thumb, so an estimate is enough,
+// and a real tokenizer needs a vocabulary of about 2 MB before it can show anything.
+function estimateTokens(text: string): number {
+  return Math.ceil(byteLength(text) / 4);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -417,7 +222,6 @@ interface RuntimeLintResult {
 
 function buildRuntimeLintFindings(
   extraction: RuntimeExtraction,
-  tokenizer: TokenizerLike,
   totalTokens: number
 ): RuntimeLintResult {
   const findings: LintFinding[] = [];
@@ -439,7 +243,7 @@ function buildRuntimeLintFindings(
     toolName: string,
     inspectInlineBlob = true
   ) => {
-    const tokens = countTokens(value, tokenizer);
+    const tokens = estimateTokens(value);
     if (tokens > 1000) {
       addFinding({
         id: `runtime-text-${path}`,
@@ -447,7 +251,7 @@ function buildRuntimeLintFindings(
         severity: 'warn',
         toolName,
         path,
-        message: `Text uses ${tokens.toLocaleString()} tokens. Truncate it or return a resource/URI reference.`,
+        message: `Text uses about ${tokens.toLocaleString()} tokens. Truncate it or return a resource/URI reference.`,
         estimatedTokenImpact: Math.max(0, tokens - 1000),
       });
     }
@@ -479,7 +283,7 @@ function buildRuntimeLintFindings(
     if (Array.isArray(value)) {
       if (value.length >= 2 && value.every(isPlainObject)) {
         const serialized = JSON.stringify(value) ?? '[]';
-        const arrayTokens = countTokens(serialized, tokenizer);
+        const arrayTokens = estimateTokens(serialized);
         const isUniform = uniformObjectArray(value);
         if (
           isUniform &&
@@ -520,7 +324,7 @@ function buildRuntimeLintFindings(
             severity: 'warn',
             toolName,
             path,
-            message: `Uniform array has ${value.length} rows (~${arrayTokens.toLocaleString()} tokens). Add limit/cursor pagination or project only needed fields.`,
+            message: `Uniform array has ${value.length} rows (about ${arrayTokens.toLocaleString()} tokens). Add limit/cursor pagination or project only needed fields.`,
             estimatedTokenImpact: projectedSavings,
           });
         }
@@ -651,13 +455,12 @@ function classifyFieldCategory(path: string): TokenCategory {
 function collectLeafFields(
   value: unknown,
   currentPath: string,
-  tokenizer: TokenizerLike,
   out: FieldBreakdown[],
   categoryTotals: Record<TokenCategory, number>
 ): void {
   if (value === null || typeof value !== 'object') {
     const serialized = JSON.stringify(value) ?? '';
-    const tokens = countTokens(serialized, tokenizer);
+    const tokens = estimateTokens(serialized);
     const path = currentPath || '$';
     const category = classifyFieldCategory(path);
 
@@ -680,7 +483,6 @@ function collectLeafFields(
       collectLeafFields(
         item,
         `${currentPath}[${idx}]`,
-        tokenizer,
         out,
         categoryTotals
       );
@@ -690,7 +492,7 @@ function collectLeafFields(
 
   for (const [key, val] of Object.entries(value)) {
     const nextPath = currentPath ? `${currentPath}.${key}` : key;
-    collectLeafFields(val, nextPath, tokenizer, out, categoryTotals);
+    collectLeafFields(val, nextPath, out, categoryTotals);
   }
 }
 
@@ -710,8 +512,7 @@ function measureNestingDepth(value: unknown, depth = 0): number {
 
 function buildLintFindings(
   attributions: ToolAttribution[],
-  tools: NormalizedTool[],
-  tokenizer: TokenizerLike
+  tools: NormalizedTool[]
 ): LintFinding[] {
   const findings: LintFinding[] = [];
   const seenDescriptions = new Map<string, string>();
@@ -728,7 +529,7 @@ function buildLintFindings(
           severity: 'warn',
           rule: 'schema.duplicate-description',
           toolName: attr.name,
-          message: `Matches description already used by "${firstTool}".`,
+          message: `Same description as "${firstTool}". A model may pick the wrong one.`,
           estimatedTokenImpact: attr.descriptionTokens,
         });
       } else {
@@ -742,7 +543,7 @@ function buildLintFindings(
         severity: 'warn',
         rule: 'tool.oversized-definition',
         toolName: attr.name,
-        message: `Tool uses ${attr.totalTokens} tokens (> 250 threshold).`,
+        message: `Tool uses about ${attr.totalTokens} tokens (> 250 threshold).`,
         estimatedTokenImpact: Math.max(0, attr.totalTokens - 250),
       });
     }
@@ -751,7 +552,7 @@ function buildLintFindings(
     if (depth > 4) {
       const impact = Math.min(
         attr.schemaTokens,
-        countTokens(JSON.stringify(tool?.schemaValue ?? {}), tokenizer)
+        estimateTokens(JSON.stringify(tool?.schemaValue ?? {}))
       );
       findings.push({
         id: `nesting-${attr.name}-${idx}`,
@@ -767,7 +568,7 @@ function buildLintFindings(
   return findings;
 }
 
-self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
+self.onmessage = (event: MessageEvent<WorkerRequest>) => {
   const startedAt = performance.now();
   const requestData: unknown = event.data;
   const id =
@@ -780,11 +581,10 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       !isPlainObject(requestData) ||
       typeof requestData.rawJson !== 'string'
     ) {
-      throw new Error('Invalid tokenizer worker request: rawJson is required.');
+      throw new Error('Invalid analysis request: rawJson is required.');
     }
 
     const rawJson = requestData.rawJson;
-    const encoding = requestData.encoding;
     const payloadMode: PayloadMode =
       requestData.payloadMode === 'auto' ||
       requestData.payloadMode === 'definitions' ||
@@ -793,8 +593,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
         : 'auto';
     const parsed = JSON.parse(rawJson);
     const minifiedOuterJson = JSON.stringify(parsed);
-    const tokenizerInitialization = await getTokenizer(encoding);
-    const tokenizer = tokenizerInitialization.tokenizer;
     const isRuntime =
       payloadMode === 'runtime' ||
       (payloadMode === 'auto' &&
@@ -819,16 +617,16 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
 
     const rawAttributions: ToolAttribution[] = tools.map((tool) => {
       const serializedTool = JSON.stringify(tool.rawTool) ?? '';
-      const totalTokens = countTokens(serializedTool, tokenizer);
+      const totalTokens = estimateTokens(serializedTool);
       const totalBytes = byteLength(serializedTool);
 
       const serializedDesc = JSON.stringify(tool.descriptionText) ?? '""';
       const descriptionTokens =
         isRuntime && !tool.descriptionText
           ? 0
-          : countTokens(serializedDesc, tokenizer);
+          : estimateTokens(serializedDesc);
       const serializedSchema = JSON.stringify(tool.schemaValue) ?? '{}';
-      const schemaTokens = countTokens(serializedSchema, tokenizer);
+      const schemaTokens = estimateTokens(serializedSchema);
       const overheadTokens = Math.max(
         0,
         totalTokens - descriptionTokens - schemaTokens
@@ -838,7 +636,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       collectLeafFields(
         tool.rawTool,
         tool.name,
-        tokenizer,
         fields,
         payloadCategoryTotals
       );
@@ -861,7 +658,7 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       0
     );
     const totalTokens = isRuntime
-      ? countTokens(rawJson, tokenizer)
+      ? estimateTokens(rawJson)
       : attributionTokens;
     const attributions = rawAttributions
       .map((item) => ({
@@ -893,20 +690,20 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
       }))
       .sort((a, b) => b.tokens - a.tokens);
 
-    const minifiedTokens = countTokens(minifiedOuterJson, tokenizer);
+    const minifiedTokens = estimateTokens(minifiedOuterJson);
     const rawBytes = byteLength(rawJson);
     const minifiedBytes = byteLength(minifiedOuterJson);
-    const rawTokens = countTokens(rawJson, tokenizer);
+    const rawTokens = estimateTokens(rawJson);
     const verifiedOuterWhitespaceDelta = Math.max(
       0,
       rawTokens - minifiedTokens
     );
     const runtimeLint = runtimeExtraction
-      ? buildRuntimeLintFindings(runtimeExtraction, tokenizer, totalTokens)
+      ? buildRuntimeLintFindings(runtimeExtraction, totalTokens)
       : null;
     const lintFindings = runtimeLint
       ? runtimeLint.findings
-      : buildLintFindings(attributions, tools, tokenizer);
+      : buildLintFindings(rawAttributions, tools);
 
     const result: AnalysisResult = {
       format,
@@ -928,7 +725,6 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
             },
           }
         : {}),
-      encoding: tokenizerInitialization.resultEncoding,
       toolCount: tools.length,
       totalTokens,
       rawPayloadTokens: rawTokens,
@@ -952,9 +748,9 @@ self.onmessage = async (event: MessageEvent<WorkerRequest>) => {
     };
     self.postMessage(response);
   } catch (err) {
-    console.error('[tokenizer.worker]', err);
+    console.error('[analysis.worker]', err);
     const message =
-      err instanceof Error ? err.message : 'Failed to parse or tokenize JSON.';
+      err instanceof Error ? err.message : 'Failed to analyze JSON.';
     const response: WorkerResponse = {
       type: 'analysis-result',
       id,

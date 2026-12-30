@@ -1,7 +1,7 @@
 import { statSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { cleanText, decodeText, type CleanedText } from '@plaindebug/core';
-import { fail, messageOf, readBytes, writeOutput } from './io.ts';
+import { cleanText, type CleanedText } from '@plaindebug/core';
+import { fail, messageOf, readText, writeOutput } from './io.ts';
 
 const usage = `Usage: plaindebug-diff redact [options] <file|->
 
@@ -74,16 +74,14 @@ export function runRedact(args: string[]): number {
   if (values.out === '') return fail('--out requires a non-empty path.');
 
   const [path] = positionals;
-  const input = readBytes(path, 'the text');
+  const input = readText(path, 'the text');
   if ('error' in input) return fail(input.error);
   if (path !== '-' && values.out !== undefined && isSameFile(path, values.out)) {
     return fail('--out is the file being read. Choose another name, so that you keep the original.');
   }
-  const source = decodeText(input.bytes);
-  if (source === undefined) return fail(`${path === '-' ? 'stdin' : `'${path}'`} is not text.`);
 
   const includePii = !values['secrets-only'];
-  const cleaned = cleanText(source, { includePii });
+  const cleaned = cleanText(input.text, { includePii });
   // A JSON document is written anew, without a line end. Other text keeps its own.
   const writeError = writeOutput(cleaned.format === 'json' ? `${cleaned.text}\n` : cleaned.text, values.out);
   if (writeError) return fail(writeError);

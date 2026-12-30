@@ -32,15 +32,9 @@ Small follow-ups:
 
 ### Waiting for an npm release
 
-Merging to `master` deploys the website, but the CLI changes only when a new version is published. Not in 0.2.0:
+Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-- more vendor keys redacted, and fewer harmless values hidden
-- new fields in closed output schemas now block
-- provider warnings in the report
-- hidden characters in the report
-- changed values under keys such as `password` hidden in reports
-
-Release notes should say that some projects will see new failures. They should also tell users to copy the PR check workflow again, because it now fails when the snapshot is missing.
+Nothing is waiting since 0.3.0.
 
 ## Split on the next big edit
 

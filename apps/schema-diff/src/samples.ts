@@ -67,6 +67,19 @@ export const candidateSample = {
           additionalProperties: false,
         },
       },
+      {
+        name: 'close_issue',
+        description: 'Close an issue by number or URL.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            issue_number: { type: 'integer' },
+            issue_url: { type: 'string' },
+          },
+          // Valid MCP, but providers are likely to refuse it.
+          anyOf: [{ required: ['issue_number'] }, { required: ['issue_url'] }],
+        },
+      },
     ],
   },
 };

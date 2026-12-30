@@ -291,3 +291,25 @@ test('rejects unknown option values and an unwritable output path', (t) => {
     assert.match(result.stderr, message);
   }
 });
+
+test('fails when an output schema would get the whole list refused', (t) => {
+  const tool = (outputSchema) => ({ name: 't', inputSchema: { type: 'object' }, outputSchema });
+  const { baselinePath, candidatePath } = createFixtures(
+    t, response([tool({ type: 'object', properties: {} })]), response([tool({ properties: {} })]),
+  );
+  const result = runCli([baselinePath, candidatePath]);
+  assert.equal(result.status, 1);
+  assert.match(result.stdout, /Output schema without type "object" \| Apps using MCP 2025-11-25/);
+});
+
+test('warns about an incomplete list without changing the exit code or showing the cursor', (t) => {
+  const page = response([]);
+  page.result.nextCursor = 'cursor-value';
+  const { baselinePath, candidatePath } = createFixtures(t, response([]), page);
+  const markdown = runCli([baselinePath, candidatePath]);
+  assert.equal(markdown.status, 0);
+  assert.match(markdown.stdout, /The candidate tool list is incomplete/);
+  assert.doesNotMatch(markdown.stdout, /cursor-value/);
+  const json = runCli(['--format', 'json', baselinePath, candidatePath]);
+  assert.deepEqual(JSON.parse(json.stdout).incompleteLists, ['candidate']);
+});

@@ -1,13 +1,14 @@
 import { explainChange } from './explain.ts';
 import { revealHidden } from './hidden.ts';
 import { redactChange, redactText } from './redaction.ts';
-import type { ChangeCategory, DiffChange, HiddenCharacters, ProviderWarning } from './types.ts';
+import type { ChangeCategory, DiffChange, HiddenCharacters, ProviderWarning, ToolListSide } from './types.ts';
 
 export interface MarkdownSummaryOptions {
   redactionCount: number;
   includePii?: boolean;
   hiddenCharacters?: readonly HiddenCharacters[];
   providerWarnings?: readonly ProviderWarning[];
+  incompleteLists?: readonly ToolListSide[];
 }
 
 const categoryLabel: Record<ChangeCategory, string> = {
@@ -91,6 +92,16 @@ function providerSection(warnings: readonly ProviderWarning[], includePii: boole
   ];
 }
 
+// Above the changes, because it says how far to trust them.
+function incompleteNote(sides: readonly ToolListSide[]): string[] {
+  if (!sides.length) return [];
+  const which = sides.length === 2 ? 'Both tool lists are' : `The ${sides[0]} tool list is`;
+  return [
+    `> **${which} incomplete.** \`nextCursor\` means that the server has more tools on another page, so changes can be missing or wrong here. Save every page into one list and compare again. This does not fail the check.`,
+    '',
+  ];
+}
+
 export function formatMarkdownSummary(
   changes: readonly DiffChange[],
   options: MarkdownSummaryOptions,
@@ -111,6 +122,7 @@ export function formatMarkdownSummary(
     '',
     `**Sensitive values redacted from JSON exports:** ${options.redactionCount}`,
     '',
+    ...incompleteNote(options.incompleteLists ?? []),
     '| Category | Path | Change | Why it matters |',
     '| --- | --- | --- | --- |',
     ...rows,

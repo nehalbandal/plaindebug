@@ -17,6 +17,8 @@ const byTitle: [title: RegExp, input: string, output?: string][] = [
   [/^Tool now claims/, 'Apps may now run this tool without asking first. Check that the claim is true.'],
   [/^Input schema removed/, 'Nothing says any more what to send to this tool.'],
   [/^Output schema removed/, 'Nothing says any more what this tool returns.'],
+  [/^Input schema without/, 'Apps can reject the whole tool list, not only this tool. MCP requires type: "object" at the top level.'],
+  [/^Output schema without/, 'Apps using MCP 2025-11-25 or older can reject the whole tool list, not only this tool. The top level must say type: "object".'],
   [/^Property removed/, 'Calls that still send it can be rejected, or the value ignored.', 'Code that reads this field will no longer find it.'],
   [/^(Required property added|Newly required) with default/, 'Existing calls can still leave it out, because it has a default.'],
   [/^(Required property added|Newly required)/, 'Calls that do not send it can now be rejected.'],

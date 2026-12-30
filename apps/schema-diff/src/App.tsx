@@ -4,6 +4,7 @@ import {
   checkProviders,
   diffJson,
   explainChange,
+  findIncompleteLists,
   formatMarkdownSummary,
   redactJson,
   revealHidden,
@@ -107,6 +108,7 @@ export default function App() {
     () => candidate.value === undefined ? [] : checkProviders(candidate.value, baseline.value),
     [baseline, candidate],
   );
+  const incompleteLists = findIncompleteLists(baseline.value, candidate.value);
   const visibleChanges = filter === 'all'
     ? changes
     : changes.filter((change) => change.category === filter);
@@ -397,6 +399,7 @@ export default function App() {
                 includePii,
                 hiddenCharacters,
                 providerWarnings,
+                incompleteLists,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
             }}
@@ -405,6 +408,17 @@ export default function App() {
           </button>
         </div>
       </section>
+      {incompleteLists.length > 0 && (
+        <p className="incomplete-note" role="status">
+          <strong>
+            {incompleteLists.length === 2
+              ? 'Both tool lists are incomplete.'
+              : `The ${incompleteLists[0] === 'baseline' ? 'old' : 'new'} tool list is incomplete.`}
+          </strong>{' '}
+          <code>nextCursor</code> means that the server has more tools on another page, so changes can be
+          missing or wrong here. Paste every page as one list to compare them all.
+        </p>
+      )}
       {copyMessage && <p className="copy-message" role="status">{copyMessage}</p>}
 
       <section className="redactor-bar" aria-label="Local redaction">

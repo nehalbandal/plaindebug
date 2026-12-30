@@ -1,4 +1,5 @@
 import { hasSensitiveKey } from './redaction.ts';
+import { findRejectedSchemas } from './toolList.ts';
 import type { DiffChange, JsonValue } from './types.ts';
 
 const isRecord = (value: JsonValue | undefined): value is {
@@ -814,7 +815,10 @@ function compareValue(
 export function diffJson(oldValue: JsonValue, newValue: JsonValue): DiffChange[] {
   const changes: DiffChange[] = [];
   compareValue(expandRefs(oldValue), expandRefs(newValue), [], changes);
-  return changes;
+  const rejected = findRejectedSchemas(oldValue, newValue);
+  // These replace the plain change to the same `type`.
+  const paths = new Set(rejected.map(({ path }) => path));
+  return [...changes.filter(({ path }) => !paths.has(path)), ...rejected];
 }
 
 export function estimateTokens(value: JsonValue): number {

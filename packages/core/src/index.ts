@@ -4,6 +4,7 @@ export { checkHiddenCharacters, revealHidden } from './hidden.ts';
 export { formatMarkdownSummary } from './markdown.ts';
 export { checkProviders } from './providers.ts';
 export { redactChange, redactJson, redactText } from './redaction.ts';
+export { findIncompleteLists } from './toolList.ts';
 export { compareText } from './words.ts';
 export type {
   ChangeCategory,
@@ -18,5 +19,6 @@ export type {
   RedactionOptions,
   RedactionResult,
   TextPart,
+  ToolListSide,
 } from './types.ts';
 export type { MarkdownSummaryOptions } from './markdown.ts';

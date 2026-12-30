@@ -8,6 +8,7 @@ import {
   checkProviders,
   diffJson,
   explainChange,
+  findIncompleteLists,
   formatMarkdownSummary,
   redactChange,
   redactJson,
@@ -137,6 +138,7 @@ function run(args: string[]): number {
   );
   const hiddenCharacters = checkHiddenCharacters(candidate.value, baseline.value);
   const providerWarnings = checkProviders(candidate.value, baseline.value);
+  const incompleteLists = findIncompleteLists(baseline.value, candidate.value);
   const redactionCount = redactJson(baseline.value).count + redactJson(candidate.value).count;
 
   let output: string;
@@ -145,6 +147,7 @@ function run(args: string[]): number {
       redactionCount,
       hiddenCharacters,
       providerWarnings,
+      incompleteLists,
     });
   } else {
     const report = redactJson({
@@ -154,6 +157,7 @@ function run(args: string[]): number {
         metadataChanges: counts.metadata,
         redactionCount,
       },
+      incompleteLists,
       changes: changes.map(redactChange).map((change) => ({
         id: change.id,
         category: change.category,

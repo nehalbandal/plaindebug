@@ -16,6 +16,8 @@ Someone improves the form. They rename a box, make an optional box required, or 
 
 **A real case:** a tool from Sentry started returning one extra piece of information. Apps holding the old form had been told to accept nothing extra, so they [rejected the results](https://github.com/getsentry/toolkit/issues/2293).
 
+**One bad form can hide all the others.** Many apps read the whole tool list at once. If one tool describes its boxes or its answer in a way the app does not accept, the app [refuses the entire list](https://github.com/jholze/omnigent/issues/277), so every tool disappears.
+
 ## What PlainDebug does
 
 It compares the old and new versions of the tool list and sorts every change:
@@ -29,6 +31,8 @@ Each change comes with one sentence on why it matters, such as "Calls that do no
 An AI picks a tool by reading its description, so a small rewording can matter: "Search issues" and "Search open issues" lead to different answers. When a description changes, the website marks the words that were added or removed, so you don't have to compare two paragraphs by eye.
 
 The same two files always give the same answer, because it uses fixed rules rather than an AI. It works on the website, on the command line and on pull requests.
+
+A server with many tools can send its list in pages. If a file holds only one page, we say so, because the comparison may then miss tools or call them removed.
 
 ## What it does not do
 

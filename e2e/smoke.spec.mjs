@@ -58,6 +58,14 @@ test('schema diff warns about a tool that providers may refuse', async ({ page }
   await expect(warnings).toBeHidden();
 });
 
+test('schema diff says when a tool list is only one page', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  await page.getByLabel('Paste the NEW tools/list response').fill('{"tools":[],"nextCursor":"abc"}');
+  await expect(page.getByText('The new tool list is incomplete.')).toBeVisible();
+  await page.getByLabel('Paste the NEW tools/list response').fill('{"tools":[]}');
+  await expect(page.getByText('The new tool list is incomplete.')).toBeHidden();
+});
+
 test('schema diff shows a message hidden in the sample', async ({ page }) => {
   await page.goto('/schema-diff/');
   await page.getByRole('link', { name: 'hidden characters in 1 place' }).click();

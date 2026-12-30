@@ -19,6 +19,9 @@ export interface DiffChange {
   sensitive?: true;
 }
 
+/** One of the two compared files. */
+export type ToolListSide = 'baseline' | 'candidate';
+
 /** A piece of a text comparison. See `compareText`. */
 export interface TextPart {
   kind: 'same' | 'removed' | 'added';

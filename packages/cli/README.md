@@ -60,7 +60,7 @@ jobs:
         shell: bash
         run: |
           git show "origin/${{ github.base_ref }}:mcp/tools.json" |
-            npx --yes @plaindebug/cli@0.2 - mcp/tools.json
+            npx --yes @plaindebug/cli@0.3 - mcp/tools.json
 ```
 
 Replace `mcp/tools.json` with the path to your snapshot. It must already exist on the base branch.

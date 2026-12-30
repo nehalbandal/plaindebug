@@ -235,6 +235,48 @@ test('reports hidden characters without failing or repeating the text', (t) => {
   for (const text of [markdown.stdout, JSON.stringify(hiddenCharacters)]) assert.ok(!text.includes('hunter2'));
 });
 
+test('JSON output hides changed values that only their key gives away', (t) => {
+  const document = (secret) => response([{
+    name: 'login',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        password: { type: 'string', default: secret },
+        api_key: { type: 'string', enum: [secret] },
+        state: { type: 'string', enum: [`open-${secret.length}`] },
+        nested: { type: 'object', default: { auth: { client_secret: [secret, { deep: secret }] } } },
+        removable: { type: 'object', default: secret === 'old-value' ? { token: secret } : {} },
+      },
+      required: ['password'],
+    },
+    _meta: {
+      env: [{ name: 'DB_PASSWORD', value: secret }],
+      headers: { Cookie: secret },
+      max_tokens: secret.length,
+      region: `eu-${secret.length}`,
+    },
+  }]);
+  const withoutDefault = document('new-value-2');
+  delete withoutDefault.result.tools[0].inputSchema.properties.password.default;
+
+  for (const candidate of [document('new-value-2'), withoutDefault]) {
+    const { baselinePath, candidatePath } = createFixtures(t, document('old-value'), candidate);
+    const json = runCli(['--format', 'json', baselinePath, candidatePath]);
+    const markdown = runCli([baselinePath, candidatePath]);
+    for (const { stdout } of [json, markdown]) assert.doesNotMatch(stdout, /old-value|new-value/);
+
+    // The change itself is still reported, and ordinary values stay readable.
+    const { changes } = JSON.parse(json.stdout);
+    const find = (end) => changes.find(({ path }) => path.endsWith(end));
+    assert.match(markdown.stdout, /api_key\.enum` \| Enum value removed \|/);
+    assert.match(markdown.stdout, /state\.enum` \| Enum value removed: open-9 \|/);
+    assert.equal(find('password.default').before, '[REDACTED]');
+    assert.equal(find('env.[0].value').after, '[REDACTED]');
+    assert.deepEqual([find('max_tokens').before, find('max_tokens').after], [9, 11]);
+    assert.deepEqual([find('region').before, find('region').after], ['eu-9', 'eu-11']);
+  }
+});
+
 test('rejects unknown option values and an unwritable output path', (t) => {
   const { baselinePath, candidatePath } = createFixtures(t, response([]), response([]));
 

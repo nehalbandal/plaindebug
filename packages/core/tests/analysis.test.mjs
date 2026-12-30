@@ -531,3 +531,17 @@ test('leaves ordinary names readable and redacts before escaping', () => {
   const [row] = reportRows('tools.x', 'Enum value removed: password=ab*cd|ef');
   assert.equal(row, '| Breaking | `tools.x` | Enum value removed: password=[REDACTED] |');
 });
+
+test('marks changes whose key says the value is secret, and only those', () => {
+  const marked = (before, after) => diffJson(before, after).map(({ path, sensitive }) => [path, sensitive]);
+  assert.deepEqual(marked({ a: { password: 'x' }, b: 1 }, { a: { password: 'y' }, b: 2 }), [
+    ['a.password', true], ['b', undefined],
+  ]);
+  assert.deepEqual(marked({ auth: { token: { id: 'x' } } }, { auth: { token: { id: 'y' } } }), [['auth.token.id', true]]);
+  assert.deepEqual(marked({}, { api_key: 'x' }), [['api_key', true]]);
+  // The key can change together with the value.
+  assert.deepEqual(marked([{ name: 'API_KEY', value: 'x' }], [{ name: 'REGION', value: 'y' }]), [
+    ['[0].name', undefined], ['[0].value', true],
+  ]);
+  assert.deepEqual(marked({ max_tokens: 1 }, { max_tokens: 2 }), [['max_tokens', undefined]]);
+});

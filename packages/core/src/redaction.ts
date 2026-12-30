@@ -1,4 +1,5 @@
 import type {
+  DiffChange,
   JsonValue,
   RedactionCategory,
   RedactionHit,
@@ -219,6 +220,21 @@ function isSensitiveField(key: string, value: JsonValue) {
   return !(isNumericSchema || name.endsWith('details'));
 }
 
+// Environment variables and headers are often listed as { name, value } or { key, value }.
+function nameOfValue(record: { [key: string]: JsonValue }, key: string) {
+  const pairName = [record.name, record.key].find((name) => typeof name === 'string');
+  return key === 'value' && typeof pairName === 'string' ? pairName : key;
+}
+
+/** Whether the key, rather than the value, shows that `record[key]` is secret. */
+export function hasSensitiveKey(record: { [key: string]: JsonValue }, key: string): boolean {
+  if (!Object.hasOwn(record, key)) return false;
+  const name = nameOfValue(record, key);
+  const value = record[key];
+  return (isCookieKey(name) && !isJsonSchema(value))
+    || isSensitiveField(name, value) || isEncryptedReasoning(key, value, record.type);
+}
+
 // Keeps cookie names and settings such as "domain", and masks the values.
 function redactCookies(value: JsonValue, patterns: typeof credentialPatterns, counts: Counts): JsonValue {
   if (value === null || value === '' || typeof value === 'boolean') return value;
@@ -239,11 +255,9 @@ function redactValue(value: JsonValue, patterns: typeof credentialPatterns, coun
   if (typeof value === 'string') return redactString(value, patterns, counts);
   if (Array.isArray(value)) return value.map((item) => redactValue(item, patterns, counts));
   if (value !== null && typeof value === 'object') {
-    // Environment variables and headers are often listed as { name, value } or { key, value }.
-    const pairName = [value.name, value.key].find((name) => typeof name === 'string');
     return Object.fromEntries(
       Object.entries(value).map(([key, child]) => {
-        const name = key === 'value' && typeof pairName === 'string' ? pairName : key;
+        const name = nameOfValue(value, key);
         if (isCookieKey(name) && !isJsonSchema(child)) return [key, redactCookies(child, patterns, counts)];
         if (isSensitiveField(name, child) || isEncryptedReasoning(key, child, value.type)) {
           const previousCount = countTotal(counts);
@@ -258,6 +272,19 @@ function redactValue(value: JsonValue, patterns: typeof credentialPatterns, coun
     );
   }
   return value;
+}
+
+/** Hides the values of a change when its key says they are secret. Use before sharing a change. */
+export function redactChange(change: DiffChange): DiffChange {
+  if (!change.sensitive) return change;
+  // The title and id of an enum change hold the value too.
+  const enumTitle = /^Enum value (?:added|removed)/.exec(change.title)?.[0];
+  return {
+    ...change,
+    ...(enumTitle ? { title: enumTitle, id: `${change.path}:${enumTitle.split(' ')[2]}:${REDACTED}` } : {}),
+    ...(change.before === undefined ? {} : { before: REDACTED }),
+    ...(change.after === undefined ? {} : { after: REDACTED }),
+  };
 }
 
 function countTotal(counts: Counts) {

@@ -38,6 +38,7 @@ Merging to `master` deploys the website, but the CLI changes only when a new ver
 - new fields in closed output schemas now block
 - provider warnings in the report
 - hidden characters in the report
+- changed values under keys such as `password` hidden in reports
 
 Release notes should say that some projects will see new failures. They should also tell users to copy the PR check workflow again, because it now fails when the snapshot is missing.
 

@@ -65,6 +65,18 @@ export function cleanText(source: string, options: RedactionOptions = { includeP
   return report(hasPlain || !input.trim() ? 'text' : 'jsonl', parts.join(''), issued);
 }
 
+// Browsers and Node both have it, but core is built without the types of either.
+declare const TextDecoder: new (encoding: string) => { decode(bytes: Uint8Array): string };
+
+/** Decodes a text file, or gives undefined when it is not text. PowerShell saves UTF-16, which starts with a mark. */
+export function decodeText(bytes: Uint8Array): string | undefined {
+  const isUtf16 = (bytes[0] === 0xff && bytes[1] === 0xfe) || (bytes[0] === 0xfe && bytes[1] === 0xff);
+  const encoding = !isUtf16 ? 'utf-8' : bytes[0] === 0xff ? 'utf-16le' : 'utf-16be';
+  const text = new TextDecoder(encoding).decode(bytes);
+  // Pictures, archives and databases contain this character. Text does not.
+  return text.includes('\0') ? undefined : text;
+}
+
 function report(format: CleanedText['format'], text: string, issued: ReturnType<typeof createLabeler>['issued']): CleanedText {
   const groups = new Map<string, HiddenGroup & { labels: Set<string> }>();
   const lines = text.split('\n');

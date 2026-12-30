@@ -28,11 +28,10 @@ The same value always gets the same label. So a reader can see that two lines ar
 
 It reads one JSON document, a session file with one record per line (JSON Lines), or a plain text log. It says what kind of thing was hidden and on which lines, so you know where to look. Schema Diff and its reports use `[REDACTED]` instead of numbered labels.
 
-It runs in your browser, so the data is never uploaded.
+It runs in your browser, or in your terminal with `npx @plaindebug/cli redact <file>`, so the data is never uploaded.
 
 ## What it does not do
 
 - **It can't promise that nothing is left.** It misses names outside folder paths, street addresses, and keys that look like ordinary text. Read the result before you share it.
 - **It finds less in plain text than in JSON.** In plain text it may miss a secret whose name is on another line.
-- **It works on the website only.** A command for the terminal is on the [roadmap](../ROADMAP.md).
 - **It can't undo a leak.** If a key has already been shared, replace it.

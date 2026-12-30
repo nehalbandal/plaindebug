@@ -1,5 +1,6 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
+import { decodeText } from '@plaindebug/core';
 
 export function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -10,12 +11,13 @@ export function fail(message: string): number {
   return 2;
 }
 
-/** Reads a file, or stdin when the path is '-'. */
-export function readBytes(path: string, label: string): { bytes: Buffer } | { error: string } {
+/** Reads a text file, or stdin when the path is '-'. Also reads what `>` saves in Windows PowerShell. */
+export function readText(path: string, label: string): { text: string } | { error: string } {
+  const source = path === '-' ? 'stdin' : `file '${path}'`;
   try {
-    return { bytes: readFileSync(path === '-' ? 0 : path) };
+    const text = decodeText(readFileSync(path === '-' ? 0 : path));
+    return text === undefined ? { error: `Unable to read ${label}: ${source} is not text.` } : { text };
   } catch (error) {
-    const source = path === '-' ? 'stdin' : `file '${path}'`;
     return { error: `Unable to read ${label} from ${source}: ${messageOf(error)}` };
   }
 }

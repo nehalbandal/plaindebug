@@ -15,7 +15,7 @@ import {
   redactJson,
   type JsonValue,
 } from '@plaindebug/core';
-import { fail, messageOf, readBytes, writeOutput } from './io.ts';
+import { fail, messageOf, readText, writeOutput } from './io.ts';
 import { runRedact } from './redact.ts';
 
 const usage = `Usage: plaindebug-diff [options] <baseline.json|-> <candidate.json|->
@@ -58,11 +58,6 @@ function parseJson(text: string, label: string): ParsedInput {
   } catch (error) {
     return { error: `Invalid JSON for ${label}: ${messageOf(error)}` };
   }
-}
-
-function readInput(path: string, label: string): { text: string } | { error: string } {
-  const input = readBytes(path, label);
-  return 'error' in input ? input : { text: input.bytes.toString('utf8') };
 }
 
 function parseCommandLine(args: string[]): CommandLineResult {
@@ -120,9 +115,9 @@ function run(args: string[]): number {
     return fail('--out requires a non-empty path.');
   }
 
-  const baselineInput = readInput(baselinePath, 'baseline');
+  const baselineInput = readText(baselinePath, 'baseline');
   if ('error' in baselineInput) return fail(baselineInput.error);
-  const candidateInput = readInput(candidatePath, 'candidate');
+  const candidateInput = readText(candidatePath, 'candidate');
   if ('error' in candidateInput) return fail(candidateInput.error);
 
   const baseline = parseJson(baselineInput.text, 'baseline');

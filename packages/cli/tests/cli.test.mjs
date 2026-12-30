@@ -96,6 +96,27 @@ test('reads either input from stdin', (t) => {
   assert.match(candidateFromStdin.stdout, /Tool added: stdin_tool/);
 });
 
+test('reads the files that PowerShell saves, and refuses files that are not text', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(t, {}, {});
+  const baseline = `\uFEFF${JSON.stringify(response([{ name: 'café' }]))}\r\n`;
+  writeFileSync(candidatePath, `\uFEFF${JSON.stringify(response([]))}\r\n`, 'utf8');
+  for (const encoding of ['utf16le', 'utf8']) {
+    writeFileSync(baselinePath, baseline, encoding);
+    for (const result of [
+      runCli([baselinePath, candidatePath]),
+      runCli(['-', candidatePath], readFileSync(baselinePath)),
+    ]) {
+      assert.equal(result.status, 1, result.stderr);
+      assert.match(result.stdout, /Tool removed: café/);
+    }
+  }
+
+  writeFileSync(baselinePath, Buffer.from([1, 0, 2]));
+  const binary = runCli([baselinePath, candidatePath]);
+  assert.equal(binary.status, 2);
+  assert.match(binary.stderr, /Unable to read baseline: file '.*' is not text/);
+});
+
 test('rejects using stdin for both inputs', () => {
   const result = runCli(['-', '-'], '{}');
 

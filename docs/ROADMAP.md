@@ -36,7 +36,6 @@ Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-s
 Small follow-ups:
 
 - Count repeated identical tool calls in a session file, which the Redactor can now read.
-- Let the CLI compare UTF-16 files, which `>` saves in Windows PowerShell. `redact` already reads them, through `decodeText` in core. The README needs a workaround until then.
 
 ### Waiting for an npm release
 
@@ -45,6 +44,7 @@ Merging to `master` deploys the website, but the CLI changes only when a new ver
 Since 0.4.0:
 
 - The description of `@plaindebug/cli` on npm mentions `redact`.
+- Fixed: comparing a file that Windows PowerShell saved with `>` failed with "Invalid JSON". In the release PR, change the PowerShell note in the README: the workaround is then needed only to keep the saved list readable in GitHub's file comparison, which shows UTF-16 as binary.
 
 ## Split on the next big edit
 

@@ -117,7 +117,7 @@ export default function App() {
                   if (file) void openFile(file);
                 }}
               />
-              <button type="button" className="button" onClick={() => fileInput.current?.click()}>Open file</button>
+              <button type="button" className="button" onClick={() => fileInput.current?.click()}>Open or drag a file</button>
               <button type="button" className="button" onClick={() => changeSource('')}>Clear</button>
             </div>
           </div>

@@ -8,7 +8,7 @@ To check files from a terminal or CI, use [`@plaindebug/cli`](https://www.npmjs.
 import { diffJson, formatMarkdownSummary, redactJson } from '@plaindebug/core';
 
 const changes = diffJson(baseline, candidate);
-console.log(formatMarkdownSummary(changes));
+console.log(formatMarkdownSummary(changes, { redactionCount: 0 }));
 
 const { value, count } = redactJson(payload);
 ```

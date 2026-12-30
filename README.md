@@ -56,7 +56,14 @@ A failed check does not block merging by itself. To block it, add `contract-diff
 | Command line | [`packages/cli`](./packages/cli) |
 | GitHub Actions PR check | [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) |
 
-The shared comparison and redaction logic is in [`packages/core`](./packages/core), and the landing page is in [`apps/web`](./apps/web).
+The landing page is in [`apps/web`](./apps/web).
+
+### Why there are two npm packages
+
+- **[`@plaindebug/cli`](https://www.npmjs.com/package/@plaindebug/cli)** is the one to use in a terminal or CI. It reads your files, prints the report and sets the exit code.
+- **[`@plaindebug/core`](https://www.npmjs.com/package/@plaindebug/core)** is the engine: every comparison, warning and redaction rule. Use it directly only to build these checks into your own code.
+
+The website runs in a browser, where the CLI cannot, so both use core. That way they give the same answers, and a rule is fixed in one place. Installing the CLI also installs core, and both always have the same version.
 
 ## Local development
 

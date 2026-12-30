@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import TokenizerWorker from './workers/tokenizer.worker?worker';
+import AnalysisWorker from './workers/analysis.worker?worker';
 import { redactJson } from '@plaindebug/core';
-import {
-  SAMPLE_MCP_TOOL_CALL_RESULT,
-  SAMPLE_MCP_TOOLS_LIST,
-} from './data/sampleMcpPayload';
+import { SAMPLES } from './data/samples';
 import { MinifierDiff } from './components/MinifierDiff';
 import { buildFixPrompt } from './utils/fixPrompt';
 import { formatJsonErrorHint } from './utils/jsonErrorHint';
@@ -13,7 +10,7 @@ import { validateMcpPayload } from './utils/validateMcpPayload';
 import type {
   AnalysisResult,
   PayloadMode,
-  WorkerMessage,
+  WorkerResponse,
 } from './types/payload';
 
 function formatBytes(bytes: number): string {
@@ -22,13 +19,14 @@ function formatBytes(bytes: number): string {
 }
 
 export function App() {
-  const [rawJson, setRawJson] = useState(SAMPLE_MCP_TOOLS_LIST);
+  const [rawJson, setRawJson] = useState(SAMPLES[0].json);
   const [payloadMode, setPayloadMode] = useState<PayloadMode>('auto');
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [showRedactedPreview, setShowRedactedPreview] = useState(false);
   const [redactorMessage, setRedactorMessage] = useState('');
   const [promptCopyMessage, setPromptCopyMessage] = useState('');
+  const activeSample = SAMPLES.find((sample) => sample.json === rawJson);
   const validation = useMemo(() => validateMcpPayload(rawJson), [rawJson]);
   const redactionScan = useMemo(() => {
     try {
@@ -67,7 +65,7 @@ export function App() {
   useEffect(() => {
     let worker: Worker;
     try {
-      worker = new TokenizerWorker();
+      worker = new AnalysisWorker();
     } catch (workerError) {
       // Reported by the analysis effect below, when there is something to analyze.
       workerStartErrorRef.current =
@@ -79,12 +77,8 @@ export function App() {
 
     workerRef.current = worker;
 
-    worker.onmessage = (event: MessageEvent<WorkerMessage>) => {
+    worker.onmessage = (event: MessageEvent<WorkerResponse>) => {
       const msg = event.data;
-      if ('type' in msg && msg.type === 'worker-status') {
-        return;
-      }
-
       // Ignore stale responses if the user already typed newer JSON
       if (msg.id !== requestIdRef.current) return;
 
@@ -113,7 +107,7 @@ export function App() {
     };
   }, []);
 
-  // Debounce JSON edits by 150ms so typing stays smooth
+  // Debounce JSON edits by 150ms so typing stays smooth. The first check runs at once.
   useEffect(() => {
     if (validation.outerError) {
       requestIdRef.current += 1;
@@ -127,8 +121,8 @@ export function App() {
       }
       const id = ++requestIdRef.current;
       setError(null);
-      workerRef.current?.postMessage({ id, rawJson, encoding: 'claude', payloadMode });
-    }, 150);
+      workerRef.current?.postMessage({ id, rawJson, payloadMode });
+    }, requestIdRef.current === 0 ? 0 : 150);
 
     return () => window.clearTimeout(timer);
   }, [rawJson, payloadMode, validation]);
@@ -194,37 +188,38 @@ export function App() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-5">
-              <h1 className="m-0 text-[clamp(25px,3vw,34px)] font-semibold tracking-[-0.045em] text-slate-900">
-                MCP Payload Inspector
-              </h1>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    handlePayloadModeChange('definitions');
-                    handleRawJsonChange(SAMPLE_MCP_TOOLS_LIST);
-                  }}
-                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 hover:bg-slate-100"
-                >
-                  Load Sample
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    handlePayloadModeChange('runtime');
-                    handleRawJsonChange(SAMPLE_MCP_TOOL_CALL_RESULT);
-                  }}
-                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm text-slate-700 hover:bg-slate-100"
-                >
-                  Load Runtime Sample
-                </button>
-              </div>
-            </div>
+            <h1 className="m-0 text-[clamp(25px,3vw,34px)] font-semibold tracking-[-0.045em] text-slate-900">
+              MCP Payload Inspector
+            </h1>
 
             <p className="mb-0 mt-2 text-xs text-slate-500">
               Runs in this tab. Nothing is uploaded. Verify in DevTools → Network.
             </p>
+
+            <div className="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Examples">
+              <span className="mr-1 text-sm text-slate-600">Try an example:</span>
+              {SAMPLES.map((sample) => (
+                <button
+                  key={sample.label}
+                  type="button"
+                  aria-pressed={sample === activeSample}
+                  onClick={() => {
+                    handlePayloadModeChange('auto');
+                    handleRawJsonChange(sample.json);
+                  }}
+                  className={`min-h-9 rounded-md border px-3 text-sm ${
+                    sample === activeSample
+                      ? 'border-sky-600 bg-sky-50 text-sky-900'
+                      : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {sample.label}
+                </button>
+              ))}
+            </div>
+            {activeSample && (
+              <p className="mb-0 mt-3 max-w-[90ch] text-sm text-slate-700">{activeSample.note}</p>
+            )}
           </div>
         </header>
 
@@ -407,6 +402,9 @@ export function App() {
           </section>
 
           <section className="space-y-4" aria-label="Inspection results">
+            {!displayResult && !errorHint && (
+              <p className="m-0 text-sm text-slate-600">Checking the payload…</p>
+            )}
             {displayResult && (
               <>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -454,6 +452,8 @@ export function App() {
                   {visibleFindings.length === 0 ? (
                     <p className="m-0 text-sm text-slate-600">
                       No structural findings detected.
+                      {validation.embeddedWarnings.length + validation.structuralWarnings.length > 0 &&
+                        ' See the warning under the editor.'}
                     </p>
                   ) : (
                     <ul className="space-y-2">

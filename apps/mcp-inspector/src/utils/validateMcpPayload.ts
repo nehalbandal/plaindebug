@@ -1,7 +1,7 @@
 import {
   formatJsonErrorHint,
   type JsonErrorHint,
-} from './jsonErrorHint';
+} from './jsonErrorHint.ts';
 
 export interface EmbeddedJsonWarning {
   path: string;

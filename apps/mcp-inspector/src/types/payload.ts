@@ -1,4 +1,3 @@
-export type TokenizerEncodingId = 'claude' | 'o200k_base' | 'cl100k_base';
 export type PayloadMode = 'auto' | 'definitions' | 'runtime';
 
 export type LintSeverity = 'info' | 'warn' | 'error';
@@ -45,7 +44,6 @@ export interface CategoryBreakdown {
 }
 
 export interface AnalysisResult {
-  encoding: TokenizerEncodingId | 'byte_estimator';
   format:
     | 'mcp_tools_list'
     | 'openai_tools'
@@ -82,23 +80,8 @@ export interface AnalysisResult {
 export interface WorkerRequest {
   id: number;
   rawJson: string;
-  encoding: TokenizerEncodingId;
   payloadMode?: PayloadMode;
 }
-
-export interface WorkerInitializationStatus {
-  status: 'initializing' | 'ready' | 'fallback' | 'error';
-  encoding: string;
-  initMessage: string;
-  lastInitAt: string | null;
-}
-
-export interface WorkerStatusMessage {
-  type: 'worker-status';
-  status: WorkerInitializationStatus;
-}
-
-export type WorkerMessage = WorkerResponse | WorkerStatusMessage;
 
 export interface WorkerResponse {
   type: 'analysis-result';

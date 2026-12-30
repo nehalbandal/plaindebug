@@ -67,12 +67,18 @@ test('schema diff shows a message hidden in the sample', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: 'Why hidden characters matter' })).toBeVisible();
 });
 
-test('payload inspector analyzes both samples in its worker', async ({ page }) => {
+test('payload inspector shows findings for each example', async ({ page }) => {
   await page.goto('/mcp-inspector/');
   const results = page.getByRole('region', { name: 'Inspection results' });
-  await expect(results.getByText('Payload Size')).toBeVisible();
-  await page.getByRole('button', { name: 'Load Runtime Sample' }).click();
-  await expect(results.getByText('Payload Parts')).toBeVisible();
+  await expect(results.getByText('runtime.unpaginated-array')).toBeVisible();
+  await page.getByRole('button', { name: 'Preview redacted' }).click();
+  await expect(page.getByRole('region', { name: 'Local redactor' }).locator('pre')).toContainText('[REDACTED]');
+
+  await page.getByRole('button', { name: 'Find broken JSON' }).click();
+  await expect(page.getByText('Embedded JSON warning')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Review tool definitions' }).click();
+  await expect(results.getByText('schema.duplicate-description')).toBeVisible();
 });
 
 for (const name of ['contract-diffs', 'payload-redaction', 'schema-inspection']) {

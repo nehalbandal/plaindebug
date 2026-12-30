@@ -33,7 +33,7 @@ For a server reached by URL:
 npx @modelcontextprotocol/inspector --cli https://example.com/mcp --transport http --method tools/list > mcp/tools.json
 ```
 
-In Windows PowerShell, `>` saves a file that cannot be read as JSON. Create the `mcp` folder, then wrap the command: `cmd /c "npx ... > mcp/tools.json"`.
+In Windows PowerShell, `>` can save a format (UTF-16) that GitHub does not show line by line in a pull request. To avoid that, create the `mcp` folder, then wrap the command: `cmd /c "npx ... > mcp/tools.json"`.
 
 Commit `mcp/tools.json` to your main branch.
 

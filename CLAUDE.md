@@ -31,6 +31,7 @@ Nehal is the solo maintainer and is new to Claude Code. Explain what a change do
 | `apps/mcp-inspector` | Payload inspector, served at `/mcp-inspector/`. Tokenizes in a Web Worker. |
 | `scripts/` | `dev.mjs` runs all apps; `assemble-worker-assets.mjs` merges their builds into `dist/`. |
 | `e2e/` | Smoke tests that open each page in a browser. |
+| `.github/workflows/provider-docs.yml` | Weekly check that provider docs still match our warning rules. |
 | `.github/workflows/mcp-contract-gate.yml` | PR check, written as a template for users. |
 
 ## Commands

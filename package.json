@@ -15,6 +15,7 @@
     "test:scripts": "node --test scripts/*.test.mjs",
     "release:version": "node scripts/release.mjs",
     "check:publish": "node scripts/check-publish-folder.mjs",
+    "check:provider-docs": "node scripts/check-provider-docs.mjs",
     "build:all": "npm run build:core && npm run build:cli && npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-inspector && npm run build --workspace=apps/schema-diff && node scripts/assemble-worker-assets.mjs",
     "lint": "oxlint --deny-warnings",
     "test:smoke": "playwright test"

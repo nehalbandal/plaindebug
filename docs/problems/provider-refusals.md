@@ -52,3 +52,11 @@ The rules are in `packages/core/src/providers.ts`. Each needs a source and the d
 - **Shorter name limit:** OpenAI's Chat Completions API documents 64 characters for tool names, not 128. We don't warn between the two, because its Responses API allows 128.
 - **Left out on purpose:** arrays without `items` (OpenAI) and old tuple-style `items` (Anthropic). Both are reported online, but the published test suggests the services accept them. In our sample they would have flagged 15 lists, probably wrongly.
 - **Before a rule may block a pull request,** confirm it against the real service.
+
+### When the weekly check fails
+
+Every Monday, GitHub runs `npm run check:provider-docs`. It reads Anthropic's docs and OpenAI's API spec, and fails if a tool name or tool count limit we rely on has changed. It cannot check the rules known only from error reports, because no official page states them.
+
+- **`CHANGED`:** read the page. Update the rule in `packages/core/src/providers.ts`, its `checked` date and this document, then the expected value in `scripts/check-provider-docs.mjs`.
+- **`MISSING`:** the page was probably reworded. Find the text again and update how the script reads it.
+- **`Could not load`:** run it again later. If it keeps failing, the page has moved.

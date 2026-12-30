@@ -42,7 +42,7 @@ export const candidateSample = {
       {
         name: 'search_issues',
         description:
-          'Search issues by query. This operation searches across repositories, applies ranking and relevance heuristics, and returns extensive contextual metadata for every matching issue to help downstream agents make better decisions.',
+          'Search open issues by query. This operation searches across repositories, applies ranking and relevance heuristics, and returns extensive contextual metadata for every matching issue to help downstream agents make better decisions.',
         inputSchema: {
           type: 'object',
           properties: {

@@ -1,3 +1,4 @@
+import { explainChange } from './explain.ts';
 import { revealHidden } from './hidden.ts';
 import { redactChange, redactText } from './redaction.ts';
 import type { ChangeCategory, DiffChange, HiddenCharacters, ProviderWarning } from './types.ts';
@@ -102,16 +103,16 @@ export function formatMarkdownSummary(
     ? sortedChanges.map(redactChange).map((change) => {
       const path = codeCell(cellText(change.path, includePii));
       const title = plainCell(cellText(change.title, includePii));
-      return `| ${categoryLabel[change.category]} | ${path} | ${title} |`;
+      return `| ${categoryLabel[change.category]} | ${path} | ${title} | ${explainChange(change)} |`;
     })
-    : ['| — | — | No semantic changes detected |'];
+    : ['| — | — | No semantic changes detected | — |'];
   return [
     '## Schema diff summary',
     '',
     `**Sensitive values redacted from JSON exports:** ${options.redactionCount}`,
     '',
-    '| Category | Path | Change |',
-    '| --- | --- | --- |',
+    '| Category | Path | Change | Why it matters |',
+    '| --- | --- | --- | --- |',
     ...rows,
     '',
     ...hiddenSection(options.hiddenCharacters ?? [], includePii),

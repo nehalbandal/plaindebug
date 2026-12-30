@@ -28,6 +28,10 @@ npx plaindebug-diff --fail-on none baseline.json candidate.json
 npx plaindebug-diff --out reports/contract-diff.md baseline.json candidate.json
 ```
 
+## What the report says
+
+Changes are listed with the breaking ones first. Each has one sentence on why it matters, in the "Why it matters" column or, with `--format json`, in the `why` field. To see which words of a description changed, paste both files into [Schema Diff](https://plaindebug.com/schema-diff/).
+
 ## Hidden characters
 
 Text in a tool list can contain characters that people can't see but an AI can read. The report says where they are in the candidate file and marks new ones. Ordinary emoji and languages that need such characters are not flagged. This never changes the exit code. [Read more](https://github.com/nehalbandal/plaindebug/blob/master/docs/problems/hidden-characters.md).

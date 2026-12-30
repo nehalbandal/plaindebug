@@ -60,6 +60,12 @@ A new rule must be decided for both directions.
 
 Limits are `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`, `multipleOf`, `uniqueItems` and `format`.
 
+## Explanations
+
+Each change comes with one sentence on why it matters, shown on the website and in both CLI report formats. The sentences are in `packages/core/src/explain.ts` and are matched by the start of the change's title, so **a new or renamed title needs an entry there**. An explanation never repeats names or values from the compared files, and depends on the direction where inputs and outputs differ.
+
+Descriptions are metadata whatever they say: the website marks which words changed (`packages/core/src/words.ts`), but we do not judge the wording. The PR report says only that a description changed, because reports hold no raw values and AI reviewers read them too.
+
 ## Tool annotations
 
 MCP clients use these hints to decide whether to ask before running a tool and whether to retry it. A missing hint counts as its default, so removing `readOnlyHint: true` is the same as setting it to `false`.
@@ -96,7 +102,7 @@ The parts of `allOf` are joined into one schema before comparing: properties and
 - **A tool that stops being read-only, becomes destructive or stops being idempotent blocks** (decided 2026-12-29). The server's claim may be wrong, but clients act on it.
 - **A missing `required` or `properties` means empty**, so adding the first one is compared item by item.
 - **`integer` is a subset of `number`.**
-- **Keywords are only keywords outside `properties`.** A property may be named `required`, `enum` or `outputSchema`.
+- **Keywords are only keywords outside `properties`.** A property may be named `required`, `enum`, `outputSchema`, `description` or `type`.
 
 ## Known gaps
 

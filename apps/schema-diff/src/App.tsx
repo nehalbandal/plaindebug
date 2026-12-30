@@ -3,6 +3,7 @@ import {
   checkHiddenCharacters,
   checkProviders,
   diffJson,
+  explainChange,
   formatMarkdownSummary,
   redactJson,
   revealHidden,
@@ -12,6 +13,7 @@ import {
 } from '@plaindebug/core';
 import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
+import { TextChange } from './TextChange';
 import { baselineSample, candidateSample } from './samples';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
@@ -521,6 +523,8 @@ function Editor({
 }
 
 function ChangeRow({ change }: { change: DiffChange }) {
+  const { before, after } = change;
+  const isReworded = change.title === 'Description changed' && typeof before === 'string' && typeof after === 'string';
   return (
     <article className="change-row">
       <span className={`change-badge ${change.category}`}>{categoryLabel[change.category]}</span>
@@ -529,10 +533,12 @@ function ChangeRow({ change }: { change: DiffChange }) {
           <strong>{revealHidden(change.title)}</strong>
           <code>{revealHidden(change.path)}</code>
         </div>
-        {(change.before !== undefined || change.after !== undefined) && (
+        <p className="change-why">{explainChange(change)}</p>
+        {isReworded && <TextChange before={before} after={after} />}
+        {!isReworded && (before !== undefined || after !== undefined) && (
           <div className="value-comparison">
-            {change.before !== undefined && <span className="old-value">{valueSummary(change.before)}</span>}
-            {change.after !== undefined && <span className="new-value">{valueSummary(change.after)}</span>}
+            {before !== undefined && <span className="old-value">{valueSummary(before)}</span>}
+            {after !== undefined && <span className="new-value">{valueSummary(after)}</span>}
           </div>
         )}
       </div>

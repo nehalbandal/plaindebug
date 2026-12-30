@@ -1,6 +1,6 @@
 # Roadmap
 
-Last updated 2026-12-29. Remove items when they ship.
+Last updated 2026-12-30. Remove items when they ship.
 
 ## Direction
 
@@ -18,7 +18,7 @@ Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-s
 | Order | Item | First version | Stop if |
 | --- | --- | --- | --- |
 | 1 | **Provider compatibility check**: warn when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)) | Built for the website, CLI and PR report on 2026-12-30, as warnings only | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
-| 2 | **Hidden characters and clearer description changes** in the diff | Built on 2026-12-30: invisible Unicode is flagged on the website, CLI and PR report, as warnings only ([the problem](problems/hidden-characters.md)). On hold since 2026-12-30: show description edits word by word, and add one line on why each change matters | Normal text such as emoji or right-to-left languages triggers it |
+| 2 | **Hidden characters and clearer description changes** in the diff | Built on 2026-12-30: invisible Unicode is flagged on the website, CLI and PR report, as warnings only ([the problem](problems/hidden-characters.md)). Every change says why it matters, and the website marks the changed words of a description | Normal text such as emoji or right-to-left languages triggers it |
 | 3 | **Clean session files and logs for sharing** | JSON Lines and plain text in the browser, and a CLI `redact` command. The same value always gets the same label (`[EMAIL_1]`), with a report of what was removed | Nobody outside the project reports a missed or over-hidden value within three months |
 | 4 | **Response-schema diff** for structured outputs | Recognise OpenAI's `response_format`, and add a "this is a response schema" switch. Today a plain response schema is judged as an input, so its verdicts are backwards | Nobody mentions it within three months |
 | 5 | **Test saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
@@ -34,7 +34,12 @@ Small follow-ups:
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Nothing is waiting since 0.3.0.
+Since 0.3.0:
+
+- Every change says why it matters: a new "Why it matters" column in the Markdown report, and a `why` field in the JSON report. A script that reads the Markdown table by column needs a look.
+- Fixed: a breaking change to an input named `description` was reported as "Description changed" and passed the check. **It now fails the check.**
+- Fixed: any edit to an input named `type` was reported as breaking.
+- Core also exports `explainChange` and `compareText`.
 
 ## Split on the next big edit
 

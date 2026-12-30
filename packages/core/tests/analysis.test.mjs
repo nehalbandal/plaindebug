@@ -517,19 +517,19 @@ const reportRows = (path, title) => formatMarkdownSummary(
 
 test('keeps a report row intact when names or values contain Markdown', () => {
   assert.deepEqual(reportRows('tools.a|b\nc', 'Enum value removed: x|y\r\nz'), [
-    '| Breaking | `tools.a\\|b c` | Enum value removed: x\\|y z |',
+    '| Breaking | `tools.a\\|b c` | Enum value removed: x\\|y z | Calls that use this value can now be rejected. |',
   ]);
   assert.deepEqual(reportRows('tools.a`b', 'Tool removed: [docs](http://x) <img> **b** `c` _d_'), [
-    '| Breaking | `` tools.a`b `` | Tool removed: [docs\\](http://x) \\<img> \\*\\*b\\*\\* \\`c\\` \\_d\\_ |',
+    '| Breaking | `` tools.a`b `` | Tool removed: [docs\\](http://x) \\<img> \\*\\*b\\*\\* \\`c\\` \\_d\\_ | Calls to this tool will fail. |',
   ]);
 });
 
 test('leaves ordinary names readable and redacts before escaping', () => {
   assert.deepEqual(reportRows('tools.delete_file', 'Tool removed: delete_file'), [
-    '| Breaking | `tools.delete_file` | Tool removed: delete_file |',
+    '| Breaking | `tools.delete_file` | Tool removed: delete_file | Calls to this tool will fail. |',
   ]);
   const [row] = reportRows('tools.x', 'Enum value removed: password=ab*cd|ef');
-  assert.equal(row, '| Breaking | `tools.x` | Enum value removed: password=[REDACTED] |');
+  assert.equal(row, '| Breaking | `tools.x` | Enum value removed: password=[REDACTED] | Calls that use this value can now be rejected. |');
 });
 
 test('marks changes whose key says the value is secret, and only those', () => {
@@ -544,4 +544,17 @@ test('marks changes whose key says the value is secret, and only those', () => {
     ['[0].name', undefined], ['[0].value', true],
   ]);
   assert.deepEqual(marked({ max_tokens: 1 }, { max_tokens: 2 }), [['max_tokens', undefined]]);
+});
+
+test('an input named "description" or "type" is compared like any other', () => {
+  const issue = (name, schema) => ({
+    tools: [{ name: 'create_issue', inputSchema: { type: 'object', properties: { [name]: schema } } }],
+  });
+  const text = { type: 'string', description: 'Before' };
+  for (const name of ['description', 'type', 'body']) {
+    const titles = (after) => diffJson(issue(name, text), issue(name, after)).map(({ category, title }) => `${category}: ${title}`);
+    assert.deepEqual(titles({ ...text, type: 'integer' }), ['breaking: Accepted type narrowed'], name);
+    assert.deepEqual(titles({ ...text, maxLength: 5 }), ['breaking: Limit added: maxLength'], name);
+    assert.deepEqual(titles({ ...text, description: 'After' }), ['metadata: Description changed'], name);
+  }
 });

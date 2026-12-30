@@ -24,11 +24,15 @@ It compares the old and new versions of the tool list and sorts every change:
 - **Additive:** something new is offered or allowed.
 - **Metadata:** wording, and anything our rules do not interpret.
 
+Each change comes with one sentence on why it matters, such as "Calls that do not send it can now be rejected."
+
+An AI picks a tool by reading its description, so a small rewording can matter: "Search issues" and "Search open issues" lead to different answers. When a description changes, the website marks the words that were added or removed, so you don't have to compare two paragraphs by eye.
+
 The same two files always give the same answer, because it uses fixed rules rather than an AI. It works on the website, on the command line and on pull requests.
 
 ## What it does not do
 
 - **It does not run your tools.** It compares descriptions, so it can't see a change in behaviour that the description doesn't mention.
-- **"Metadata" does not mean safe.** A reworded description can change how an AI uses a tool.
+- **"Metadata" does not mean safe.** A reworded description can change how an AI uses a tool. We show what changed, but do not judge whether the new wording is better.
 
 The exact rules are in [DIFF_RULES.md](../DIFF_RULES.md).

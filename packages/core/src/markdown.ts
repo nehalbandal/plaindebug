@@ -1,5 +1,5 @@
 import { revealHidden } from './hidden.ts';
-import { redactText } from './redaction.ts';
+import { redactChange, redactText } from './redaction.ts';
 import type { ChangeCategory, DiffChange, HiddenCharacters, ProviderWarning } from './types.ts';
 
 export interface MarkdownSummaryOptions {
@@ -99,7 +99,7 @@ export function formatMarkdownSummary(
   );
   const includePii = options.includePii ?? true;
   const rows = sortedChanges.length
-    ? sortedChanges.map((change) => {
+    ? sortedChanges.map(redactChange).map((change) => {
       const path = codeCell(cellText(change.path, includePii));
       const title = plainCell(cellText(change.title, includePii));
       return `| ${categoryLabel[change.category]} | ${path} | ${title} |`;

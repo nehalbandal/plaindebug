@@ -8,6 +8,7 @@ import {
   checkProviders,
   diffJson,
   formatMarkdownSummary,
+  redactChange,
   redactJson,
   type JsonValue,
 } from '@plaindebug/core';
@@ -152,7 +153,7 @@ function run(args: string[]): number {
         metadataChanges: counts.metadata,
         redactionCount,
       },
-      changes: changes.map((change) => ({
+      changes: changes.map(redactChange).map((change) => ({
         id: change.id,
         category: change.category,
         path: change.path,

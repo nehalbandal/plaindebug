@@ -15,6 +15,8 @@ export interface DiffChange {
   title: string;
   before?: JsonValue;
   after?: JsonValue;
+  /** Set when a key such as `password` says that the values are secret. See `redactChange`. */
+  sensitive?: true;
 }
 
 export type ProviderRule = 'root-union' | 'tool-name' | 'too-many-tools' | 'duplicate-name' | 'property-key';

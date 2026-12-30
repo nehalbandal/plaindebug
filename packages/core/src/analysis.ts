@@ -1,3 +1,4 @@
+import { hasSensitiveKey } from './redaction.ts';
 import type { DiffChange, JsonValue } from './types.ts';
 
 const isRecord = (value: JsonValue | undefined): value is {
@@ -559,6 +560,17 @@ function compareArray(
   }
 }
 
+// A change holds a value without its key, so note here whether the key says it is secret.
+function markSensitive(
+  oldRecord: { [key: string]: JsonValue },
+  newRecord: { [key: string]: JsonValue },
+  key: string,
+  changes: DiffChange[],
+) {
+  if (!hasSensitiveKey(oldRecord, key) && !hasSensitiveKey(newRecord, key)) return;
+  for (const change of changes) change.sensitive = true;
+}
+
 // Removing the default from a required input means callers can no longer leave it out.
 function compareDefaults(
   oldSchema: { [key: string]: JsonValue },
@@ -585,6 +597,7 @@ function compareDefaults(
         title: `Default removed from required input: ${name}`,
         before: oldProperty.default,
       });
+      markSensitive(before, after, name, changes.slice(-1));
     }
   }
 }
@@ -708,6 +721,7 @@ function compareValue(
         ? new Set(newValue.required.filter((item): item is string => typeof item === 'string'))
         : new Set<string>());
     for (const property of keys) {
+      const reported = changes.length;
       const hasOld = Object.prototype.hasOwnProperty.call(oldValue, property);
       const hasNew = Object.prototype.hasOwnProperty.call(newValue, property);
       const propertyPath = [...path, property];
@@ -777,6 +791,7 @@ function compareValue(
           property === 'properties' && rejectsNew,
         );
       }
+      markSensitive(oldValue, newValue, property, changes.slice(reported));
     }
     const isTool = typeof newValue.name === 'string' && toolKeys.some((toolKey) => Object.hasOwn(newValue as object, toolKey));
     if (isTool && !parentIsProperties && !isData(path)) compareHints(oldValue, newValue, path, changes);

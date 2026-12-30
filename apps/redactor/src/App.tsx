@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Report } from './Report';
 import { SAMPLES } from './samples';
 import { cleanedFileName, decodeText, maxEditorLength, maxFileBytes } from './textFile';
@@ -10,6 +10,7 @@ export default function App() {
   const [fileError, setFileError] = useState('');
   const [includePii, setIncludePii] = useState(true);
   const [message, setMessage] = useState('');
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const { result: cleaned, error } = useCleanedText(source, includePii);
   const isLarge = source.length > maxEditorLength;
@@ -36,6 +37,34 @@ export default function App() {
       setFileError(`Could not read ${file.name}: ${readError instanceof Error ? readError.message : 'unknown error'}`);
     }
   };
+
+  // The whole window accepts a file, because the browser leaves the page to open one that is dropped elsewhere.
+  useEffect(() => {
+    const onDragOver = (event: DragEvent) => {
+      if (!event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      setIsDraggingFile(true);
+    };
+    const onDragLeave = (event: DragEvent) => {
+      // Moving between elements also fires this. Only leaving the window has no next element.
+      if (!event.relatedTarget) setIsDraggingFile(false);
+    };
+    const onDrop = (event: DragEvent) => {
+      setIsDraggingFile(false);
+      if (!event.dataTransfer?.types.includes('Files')) return;
+      event.preventDefault();
+      const file = event.dataTransfer.files[0];
+      if (file) void openFile(file);
+    };
+    window.addEventListener('dragover', onDragOver);
+    window.addEventListener('dragleave', onDragLeave);
+    window.addEventListener('drop', onDrop);
+    return () => {
+      window.removeEventListener('dragover', onDragOver);
+      window.removeEventListener('dragleave', onDragLeave);
+      window.removeEventListener('drop', onDrop);
+    };
+  });
 
   const copy = async () => {
     if (!cleaned) return;
@@ -89,19 +118,7 @@ export default function App() {
       </section>
 
       <div className="columns">
-        <section
-          className="panel"
-          aria-labelledby="original-title"
-          onDragOver={(event) => {
-            if (event.dataTransfer.types.includes('Files')) event.preventDefault();
-          }}
-          onDrop={(event) => {
-            const file = event.dataTransfer.files[0];
-            if (!file) return;
-            event.preventDefault();
-            void openFile(file);
-          }}
-        >
+        <section className={isDraggingFile ? 'panel panel-drop' : 'panel'} aria-labelledby="original-title">
           <div className="panel-heading">
             <h2 id="original-title">Original</h2>
             <div className="actions">

@@ -176,6 +176,26 @@ test('redactor opens a large file and saves the cleaned copy', async ({ page }) 
   expect(readFileSync(await download.path(), 'utf8')).toBe(line.replace('maya@example.com', '[EMAIL_1]').repeat(5000));
 });
 
+test('redactor accepts a file dropped anywhere on the page', async ({ page }) => {
+  await page.goto('/redact/');
+  const files = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['login maya@example.com ok'], 'server.log'));
+    return transfer;
+  });
+  const original = page.getByRole('region', { name: 'Original' });
+  const title = page.getByRole('heading', { level: 1 });
+  await title.dispatchEvent('dragover', { dataTransfer: files });
+  await expect(original).toHaveClass(/panel-drop/);
+  await page.locator('html').dispatchEvent('dragleave', { dataTransfer: files });
+  await expect(original).not.toHaveClass(/panel-drop/);
+
+  await title.dispatchEvent('dragover', { dataTransfer: files });
+  await title.dispatchEvent('drop', { dataTransfer: files });
+  await expect(page.getByLabel('Cleaned text')).toHaveText('login [EMAIL_1] ok');
+  await expect(original).not.toHaveClass(/panel-drop/);
+});
+
 for (const name of ['contract-diffs', 'payload-redaction', 'schema-inspection']) {
   test(`learn page ${name} loads`, async ({ page }) => {
     await page.goto(`/learn/${name}/`);

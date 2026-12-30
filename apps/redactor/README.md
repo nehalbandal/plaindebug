@@ -4,7 +4,7 @@ Hides secrets and personal data in logs, AI session files and JSON, so that they
 
 ## Features
 
-- Reads one JSON document, JSON Lines (one record per line, as AI session files use) and plain text logs. Paste the text, or open or drop a file of up to 50 MB. UTF-16 files, which PowerShell saves, work too.
+- Reads one JSON document, JSON Lines (one record per line, as AI session files use) and plain text logs. Paste the text, or open a file of up to 50 MB or drop it anywhere on the page. UTF-16 files, which PowerShell saves, work too.
 - Gives the same value the same label everywhere, such as `[EMAIL_1]`, so a reader can still follow what happened.
 - Reports what kind of value was hidden and on which lines, never the value itself.
 - Copies or downloads the result. Every JSON line stays valid, and a line with nothing to hide stays exactly as it was.

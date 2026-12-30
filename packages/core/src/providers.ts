@@ -1,7 +1,8 @@
 import type { JsonValue, ProviderFinding, ProviderRule, ProviderWarning } from './types.ts';
 
 // Tool definitions that follow the MCP standard but that a provider is likely to refuse.
-// The rules come from published evidence, not from calls to the providers, so they only warn.
+// The rules come from official docs and published error reports, not from our own calls to the
+// providers, so they only warn.
 // Before adding a rule, read docs/problems/provider-refusals.md.
 
 type Schema = { [key: string]: JsonValue };
@@ -12,42 +13,52 @@ const isRecord = (value: JsonValue | undefined): value is Schema =>
 
 // One developer sent 21,812 public tool lists to the real APIs in October 2026.
 const publishedTest = 'https://dev.to/sultan57git/your-mcp-servers-tool-list-can-be-refused-before-the-model-sees-it-the-rules-three-ai-apis-1e2l';
-const checked = '2026-12-29';
+const openaiSpec = 'https://github.com/openai/openai-openapi';
+const checked = '2026-12-30';
 
 const rules: Record<ProviderRule, Omit<ProviderWarning, 'rule' | 'findings'>> = {
   'root-union': {
     providers: ['Anthropic', 'OpenAI'],
     problem: 'oneOf, anyOf or allOf at the top level of the input schema',
     fix: 'Move the rule into the description and check it in your server',
+    basis: 'reported',
     sources: ['https://github.com/github/github-mcp-server/issues/3126', publishedTest],
     checked,
   },
   'tool-name': {
     providers: ['Anthropic', 'OpenAI'],
-    problem: 'Tool name has characters other than letters, digits, _ and -',
+    problem: 'Tool name is over 128 characters, or has characters other than letters, digits, _ and -',
     fix: 'Rename the tool. Some clients replace dots for you, but not all do',
-    sources: ['https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools', publishedTest],
+    basis: 'documented',
+    sources: ['https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools', openaiSpec],
     checked,
   },
   'too-many-tools': {
     providers: ['OpenAI'],
     problem: 'More than 128 tools in one list',
     fix: 'Split the server, or let users turn groups of tools off',
-    sources: [publishedTest],
+    basis: 'documented',
+    sources: [openaiSpec, publishedTest],
     checked,
   },
   'duplicate-name': {
     providers: ['Anthropic'],
     problem: 'Two tools have the same name',
     fix: 'Give each tool its own name',
+    basis: 'reported',
     sources: [publishedTest],
     checked,
   },
   'property-key': {
     providers: ['Anthropic'],
-    problem: 'Input field name is over 64 characters, or has characters other than letters, digits, _, . and -',
+    problem: 'Top-level input field name is over 64 characters, or has characters other than letters, digits, _, . and -',
     fix: 'Rename the field',
-    sources: ['https://github.com/microsoft/powerplatform-build-tools/issues/1483', publishedTest],
+    basis: 'reported',
+    sources: [
+      'https://github.com/microsoft/powerplatform-build-tools/issues/1483',
+      'https://github.com/aws-solutions-library-samples/accelerated-intelligent-document-processing-on-aws/issues/709',
+      publishedTest,
+    ],
     checked,
   },
 };
@@ -67,19 +78,6 @@ function findTools(document: JsonValue): Schema[] {
   return tools.some(inputSchema) ? tools : [];
 }
 
-// Visits every place that holds a schema, so that data under "default" or "examples" is not judged.
-function visitSchemas(schema: JsonValue | undefined, visit: (schema: Schema) => void) {
-  if (!isRecord(schema)) return;
-  visit(schema);
-  for (const key of ['properties', 'patternProperties', '$defs', 'definitions', 'dependentSchemas']) {
-    const named = schema[key];
-    if (isRecord(named)) Object.values(named).forEach((child) => visitSchemas(child, visit));
-  }
-  for (const key of ['anyOf', 'oneOf', 'allOf', 'prefixItems', 'items', 'additionalProperties', 'not', 'if', 'then', 'else', 'contains']) {
-    [schema[key]].flat().forEach((child) => visitSchemas(child, visit));
-  }
-}
-
 function findProblems(document: JsonValue): Map<ProviderRule, Finding[]> {
   const found = new Map<ProviderRule, Finding[]>();
   const add = (rule: ProviderRule, finding: Finding) => {
@@ -95,7 +93,7 @@ function findProblems(document: JsonValue): Map<ProviderRule, Finding[]> {
     const { name } = definition(item);
     // Built-in tools such as { type: 'web_search' } are defined by the provider.
     if (typeof name !== 'string') continue;
-    if (!/^[A-Za-z0-9_-]+$/.test(name)) add('tool-name', { tool: name });
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(name)) add('tool-name', { tool: name });
     if (names.has(name)) add('duplicate-name', { tool: name });
     names.add(name);
 
@@ -103,12 +101,10 @@ function findProblems(document: JsonValue): Map<ProviderRule, Finding[]> {
     for (const key of ['oneOf', 'anyOf', 'allOf']) {
       if (Array.isArray(schema?.[key])) add('root-union', { tool: name, detail: key });
     }
-    visitSchemas(schema, ({ properties }) => {
-      if (!isRecord(properties)) return;
-      for (const key of Object.keys(properties)) {
-        if (!/^[A-Za-z0-9_.-]{1,64}$/.test(key)) add('property-key', { tool: name, detail: key });
-      }
-    });
+    // Anthropic accepts any name in nested objects, so only the top level is checked.
+    for (const key of isRecord(schema?.properties) ? Object.keys(schema.properties) : []) {
+      if (!/^[A-Za-z0-9_.-]{1,64}$/.test(key)) add('property-key', { tool: name, detail: key });
+    }
   }
   return found;
 }

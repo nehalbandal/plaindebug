@@ -33,6 +33,8 @@ export interface ProviderWarning {
   providers: string[];
   problem: string;
   fix: string;
+  /** Whether the provider documents the rule, or it is known only from refused requests. */
+  basis: 'documented' | 'reported';
   sources: string[];
   /** The date the sources were last read. */
   checked: string;

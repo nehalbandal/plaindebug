@@ -22,17 +22,17 @@ There is a shared standard for writing these menus, called MCP. Each provider al
 
 ## What PlainDebug does
 
-It works like the size checker you use before going to the airport. When you compare two tool lists, it also checks the new one against five known provider rules, on your own computer. For each problem it says which tool, who is likely to refuse it, how to fix it, and where the evidence is.
+It works like the size checker you use before going to the airport. When you compare two tool lists, it also checks the new one against five known provider rules, on your own computer. For each problem it says which tool, who is likely to refuse it, how to fix it, where the evidence is, and whether the rule is in the official docs or known only from error reports.
 
 | What it looks for | Who is likely to refuse it | How sure we are |
 | --- | --- | --- |
-| An "either/or" rule (`oneOf`, `anyOf`, `allOf`) at the top level of a tool's inputs | Anthropic, OpenAI | High: error messages in many bug reports, and a published test |
-| Tool name with characters other than letters, digits, `_` and `-` | Anthropic, OpenAI | High: official docs, and a published test. Some apps replace dots for you |
-| Input field name over 64 characters or with unusual characters | Anthropic | Medium: a bug report, and a published test |
-| More than 128 tools | OpenAI | Medium: a published test only |
+| An "either/or" rule (`oneOf`, `anyOf`, `allOf`) at the top level of a tool's inputs | Anthropic, OpenAI | High for Anthropic: error messages in many recent bug reports, and a published test. Medium for OpenAI: the same kinds of evidence, but its docs suggest that this depends on which API and settings are used |
+| Tool name over 128 characters, or with characters other than letters, digits, `_` and `-` | Anthropic, OpenAI | High: in both companies' official docs. Some apps replace dots for you |
+| Input field name over 64 characters or with unusual characters, at the top level only | Anthropic | High: error messages in several bug reports, and a published test |
+| More than 128 tools | OpenAI | High for the older Chat Completions API: OpenAI's own spec, and a published test. The spec gives no limit for the newer Responses API |
 | Two tools with the same name | Anthropic | Medium: a published test only |
 
-It appears in the command line tool and the pull request report. The website does not show it yet.
+It appears on the website's Schema Diff page, in the command line tool and in the pull request report.
 
 ## What it does not do
 
@@ -42,11 +42,13 @@ It appears in the command line tool and the pull request report. The website doe
 ## Evidence
 
 - One developer sent 21,812 public tool lists to the real services: Anthropic refused 2.1% and OpenAI 2.7% ([write-up](https://dev.to/sultan57git/your-mcp-servers-tool-list-can-be-refused-before-the-model-sees-it-the-rules-three-ai-apis-1e2l)). It is a single article that nobody has reviewed.
-- We checked 397 tool lists from public GitHub repos on 2026-12-29, and 24 (6%) break at least one of the five rules. Files on GitHub are not a random sample of live servers.
+- We checked 397 tool lists from public GitHub repos on 2026-12-29, and 23 (6%) break at least one of the five rules. Files on GitHub are not a random sample of live servers.
 
 ## Changing the rules
 
 The rules are in `packages/core/src/providers.ts`. Each needs a source and the date it was last read.
 
+- **Keeping them current:** the rules were last compared with [Anthropic's docs](https://platform.claude.com/docs/en/agents-and-tools/tool-use/define-tools) and [OpenAI's API spec](https://github.com/openai/openai-openapi) on 2026-12-30. That found one false alarm: we also flagged field names inside nested objects, which [Anthropic accepts](https://github.com/aws-solutions-library-samples/accelerated-intelligent-document-processing-on-aws/issues/709).
+- **Shorter name limit:** OpenAI's Chat Completions API documents 64 characters for tool names, not 128. We don't warn between the two, because its Responses API allows 128.
 - **Left out on purpose:** arrays without `items` (OpenAI) and old tuple-style `items` (Anthropic). Both are reported online, but the published test suggests the services accept them. In our sample they would have flagged 15 lists, probably wrongly.
 - **Before a rule may block a pull request,** confirm it against the real service.

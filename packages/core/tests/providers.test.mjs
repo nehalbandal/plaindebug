@@ -24,10 +24,12 @@ test('warns about each known provider rule', () => {
     assert.deepEqual(check(tool('a', schema({ [key]: [{ required: ['id'] }] }))), [['root-union', 'Anthropic,OpenAI', `a:${key}`]]);
   }
   assert.deepEqual(check(tool('files.read'), tool('ok')), [['tool-name', 'Anthropic,OpenAI', 'files.read']]);
+  assert.deepEqual(check(tool('x'.repeat(128))), []);
+  assert.equal(check(tool('x'.repeat(129)))[0][0], 'tool-name');
   assert.deepEqual(check(tool('a'), tool('a')), [['duplicate-name', 'Anthropic', 'a']]);
   assert.deepEqual(
-    check(tool('a', schema({ properties: { meta: { anyOf: [{ properties: { 'og:title': {} } }] } } }))),
-    [['property-key', 'Anthropic', 'a:og:title']],
+    check(tool('a', schema({ properties: { $filter: { type: 'string' } } }))),
+    [['property-key', 'Anthropic', 'a:$filter']],
   );
   assert.deepEqual(check(tool('a', schema({ properties: { ['x'.repeat(65)]: {} } })))[0][0], 'property-key');
 
@@ -44,11 +46,12 @@ test('reads the same rules in OpenAI and Anthropic formats', () => {
 
 test('does not warn about data, outputs, nested unions or doubtful rules', () => {
   const nested = schema({ properties: { a: { anyOf: [{ type: 'string' }, { type: 'null' }] } } });
+  const nestedName = schema({ properties: { meta: { type: 'object', properties: { 'og:title': {} } } } });
   const data = schema({ default: { properties: { 'a b': {} } }, examples: [{ properties: { 'a b': {} } }] });
   const namedLikeKeyword = schema({ properties: { anyOf: { type: 'string' }, properties: { type: 'string' } } });
   // A published test suggests that providers accept these.
   const doubtful = schema({ properties: { list: { type: 'array' }, pair: { type: 'array', items: [{ type: 'number' }] } } });
-  for (const each of [nested, data, namedLikeKeyword, doubtful]) assert.deepEqual(check(tool('a', each)), []);
+  for (const each of [nested, nestedName, data, namedLikeKeyword, doubtful]) assert.deepEqual(check(tool('a', each)), []);
   assert.deepEqual(check({ ...tool('a'), outputSchema: { type: 'object', anyOf: [{}] } }), []);
   for (const other of [null, 'x', [], {}, { tools: ['hammer'] }, { tools: [{ name: 'big hammer' }] }, { type: 'object', anyOf: [{}] }]) {
     assert.deepEqual(checkProviders(other), []);

@@ -11,6 +11,7 @@ Scope is set by `docs/PROBLEM_STATEMENT.md` (problems, non-goals) and `docs/PHIL
 Read these only when the task needs them:
 
 - `docs/DIFF_RULES.md`: before changing how changes are classified.
+- `docs/problems/`: one plain-language page per problem we solve. Add or update a page when a feature changes what we solve, and read `provider-refusals.md` before changing provider rules.
 - `docs/DEPLOYMENT.md`: before touching `wrangler.jsonc` or build settings, or when a deploy fails.
 - `docs/RELEASING.md`: before changing a package version or the release job.
 - `docs/ROADMAP.md`: when choosing or proposing what to work on next, and before a large change to a file listed under its "Split on the next big edit".
@@ -23,7 +24,7 @@ Nehal is the solo maintainer and is new to Claude Code. Explain what a change do
 
 | Path | What it is |
 | --- | --- |
-| `packages/core` (`@plaindebug/core`) | Diff, redaction, Markdown summary. All contract and redaction logic lives here. |
+| `packages/core` (`@plaindebug/core`) | Diff, provider warnings, redaction, Markdown summary. All contract and redaction logic lives here. |
 | `packages/cli` (`@plaindebug/cli`, bin `plaindebug-diff`) | Wraps core: files or stdin, exit codes. |
 | `apps/web` | Landing page at `/`; static articles in `public/learn/`. |
 | `apps/schema-diff` | Served at `/schema-diff/`. |

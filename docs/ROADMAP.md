@@ -41,10 +41,7 @@ Small follow-ups:
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.4.0:
-
-- The description of `@plaindebug/cli` on npm mentions `redact`.
-- Fixed: comparing a file that Windows PowerShell saved with `>` failed with "Invalid JSON". In the release PR, change the PowerShell note in the README: the workaround is then needed only to keep the saved list readable in GitHub's file comparison, which shows UTF-16 as binary.
+Since 0.4.1: nothing yet.
 
 ## Split on the next big edit
 

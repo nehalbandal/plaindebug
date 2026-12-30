@@ -192,6 +192,31 @@ test('a comparison that crashes exits with an error, not as a breaking change', 
   assert.equal(result.stdout, '');
 });
 
+test('provider warnings appear in both formats and never fail the check', (t) => {
+  const { baselinePath, candidatePath } = createFixtures(
+    t,
+    response([{ name: 'a', inputSchema: { type: 'object' } }]),
+    response([
+      { name: 'a', inputSchema: { type: 'object' } },
+      { name: 'add_comment', inputSchema: { type: 'object', anyOf: [{ required: ['body'] }] } },
+    ]),
+  );
+
+  const markdown = runCli([baselinePath, candidatePath]);
+  assert.equal(markdown.status, 0);
+  assert.match(markdown.stdout, /\| Anthropic, OpenAI \| .*`add_comment` \(anyOf\) \(new\) \|/);
+
+  const json = runCli(['--format', 'json', baselinePath, candidatePath]);
+  assert.equal(json.status, 0);
+  const [warning] = JSON.parse(json.stdout).providerWarnings;
+  assert.equal(warning.rule, 'root-union');
+  assert.deepEqual(warning.findings, [{ tool: 'add_comment', detail: 'anyOf', isNew: true }]);
+  assert.ok(warning.sources.every((source) => source.startsWith('https://')));
+
+  const unchanged = runCli(['--format', 'json', baselinePath, baselinePath]);
+  assert.deepEqual(JSON.parse(unchanged.stdout).providerWarnings, []);
+});
+
 test('rejects unknown option values and an unwritable output path', (t) => {
   const { baselinePath, candidatePath } = createFixtures(t, response([]), response([]));
 

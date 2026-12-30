@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
+  checkProviders,
   diffJson,
   formatMarkdownSummary,
   redactJson,
@@ -12,7 +13,8 @@ import {
 
 const usage = `Usage: plaindebug-diff [options] <baseline.json|-> <candidate.json|->
 
-Compare MCP, OpenAI or Anthropic tool definitions locally.
+Compare MCP, OpenAI or Anthropic tool definitions locally. Also warns when Anthropic
+or OpenAI is likely to refuse a candidate tool. Warnings never change the exit code.
 
 Options:
   --fail-on <breaking|none>  Exit 1 for breaking changes (default: breaking)
@@ -130,12 +132,14 @@ function run(args: string[]): number {
     },
     { breaking: 0, additive: 0, metadata: 0 },
   );
+  const providerWarnings = checkProviders(candidate.value, baseline.value);
   const redactionCount = redactJson(baseline.value).count + redactJson(candidate.value).count;
 
   let output: string;
   if (format === 'markdown') {
     output = formatMarkdownSummary(changes, {
       redactionCount,
+      providerWarnings,
     });
   } else {
     const report = redactJson({
@@ -152,6 +156,10 @@ function run(args: string[]): number {
         title: change.title,
         ...(change.before === undefined ? {} : { before: change.before }),
         ...(change.after === undefined ? {} : { after: change.after }),
+      })),
+      providerWarnings: providerWarnings.map((warning) => ({
+        ...warning,
+        findings: warning.findings.map((finding) => ({ ...finding })),
       })),
     });
     output = JSON.stringify(report.value, null, 2);

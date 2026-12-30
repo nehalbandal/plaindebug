@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
+  checkHiddenCharacters,
   checkProviders,
   diffJson,
   formatMarkdownSummary,
@@ -132,6 +133,7 @@ function run(args: string[]): number {
     },
     { breaking: 0, additive: 0, metadata: 0 },
   );
+  const hiddenCharacters = checkHiddenCharacters(candidate.value, baseline.value);
   const providerWarnings = checkProviders(candidate.value, baseline.value);
   const redactionCount = redactJson(baseline.value).count + redactJson(candidate.value).count;
 
@@ -139,6 +141,7 @@ function run(args: string[]): number {
   if (format === 'markdown') {
     output = formatMarkdownSummary(changes, {
       redactionCount,
+      hiddenCharacters,
       providerWarnings,
     });
   } else {
@@ -156,6 +159,11 @@ function run(args: string[]): number {
         title: change.title,
         ...(change.before === undefined ? {} : { before: change.before }),
         ...(change.after === undefined ? {} : { after: change.after }),
+      })),
+      // Without the text itself, which may be a secret that only its key would give away.
+      hiddenCharacters: hiddenCharacters.map(({ text: _text, ...finding }) => ({
+        ...finding,
+        characters: finding.characters.map((entry) => ({ ...entry })),
       })),
       providerWarnings: providerWarnings.map((warning) => ({
         ...warning,

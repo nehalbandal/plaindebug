@@ -1,13 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  checkHiddenCharacters,
   checkProviders,
   diffJson,
   formatMarkdownSummary,
   redactJson,
+  revealHidden,
   type ChangeCategory,
   type DiffChange,
   type JsonValue,
 } from '@plaindebug/core';
+import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
 import { baselineSample, candidateSample } from './samples';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
@@ -32,7 +35,7 @@ function parseInput(text: string): ParsedInput {
 
 function valueSummary(value: JsonValue | undefined) {
   if (value === undefined) return '—';
-  const text = typeof value === 'string' ? value : JSON.stringify(value);
+  const text = revealHidden(typeof value === 'string' ? value : JSON.stringify(value));
   return text.length > 110 ? `${text.slice(0, 107)}...` : text;
 }
 
@@ -93,7 +96,11 @@ export default function App() {
       };
       return priority[left.category] - priority[right.category];
     });
-  // Needs only the new tool list, so it works before an old one is pasted.
+  // These need only the new tool list, so they work before an old one is pasted.
+  const hiddenCharacters = useMemo(
+    () => candidate.value === undefined ? [] : checkHiddenCharacters(candidate.value, baseline.value),
+    [baseline, candidate],
+  );
   const providerWarnings = useMemo(
     () => candidate.value === undefined ? [] : checkProviders(candidate.value, baseline.value),
     [baseline, candidate],
@@ -353,10 +360,15 @@ export default function App() {
       <section className="verdict-bar" aria-live="polite">
         <p>
           {canCompare
-            ? <><strong>{counts.breaking} breaking {counts.breaking === 1 ? 'change' : 'changes'}</strong> · {othersCount} others{providerWarnings.length > 0 && ' ·'}</>
+            ? <><strong>{counts.breaking} breaking {counts.breaking === 1 ? 'change' : 'changes'}</strong> · {othersCount} others</>
             : 'Fix the JSON errors above to see the verdict.'}
+          {hiddenCharacters.length > 0 && (
+            <> · <a className="provider-count" href="#hidden-characters">
+              hidden characters in {hiddenCharacters.length} {hiddenCharacters.length === 1 ? 'place' : 'places'}
+            </a></>
+          )}
           {providerWarnings.length > 0 && (
-            <> <a className="provider-count" href="#provider-warnings">
+            <> · <a className="provider-count" href="#provider-warnings">
               {providerWarnings.length} provider {providerWarnings.length === 1 ? 'warning' : 'warnings'}
             </a></>
           )}
@@ -381,6 +393,7 @@ export default function App() {
               const markdown = formatMarkdownSummary(changes, {
                 redactionCount,
                 includePii,
+                hiddenCharacters,
                 providerWarnings,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
@@ -451,6 +464,8 @@ export default function App() {
         </div>
       </section>
 
+      <HiddenCharactersPanel findings={hiddenCharacters} />
+
       <ProviderWarnings warnings={providerWarnings} />
 
       <footer>
@@ -511,8 +526,8 @@ function ChangeRow({ change }: { change: DiffChange }) {
       <span className={`change-badge ${change.category}`}>{categoryLabel[change.category]}</span>
       <div className="change-content">
         <div className="change-title-row">
-          <strong>{change.title}</strong>
-          <code>{change.path}</code>
+          <strong>{revealHidden(change.title)}</strong>
+          <code>{revealHidden(change.path)}</code>
         </div>
         {(change.before !== undefined || change.after !== undefined) && (
           <div className="value-comparison">

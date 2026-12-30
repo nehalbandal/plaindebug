@@ -1,9 +1,11 @@
+import { revealHidden } from './hidden.ts';
 import { redactText } from './redaction.ts';
-import type { ChangeCategory, DiffChange, ProviderWarning } from './types.ts';
+import type { ChangeCategory, DiffChange, HiddenCharacters, ProviderWarning } from './types.ts';
 
 export interface MarkdownSummaryOptions {
   redactionCount: number;
   includePii?: boolean;
+  hiddenCharacters?: readonly HiddenCharacters[];
   providerWarnings?: readonly ProviderWarning[];
 }
 
@@ -21,7 +23,7 @@ const categoryOrder: Record<ChangeCategory, number> = {
 // Names and values come from the compared files, so they must not end a row or act as
 // Markdown. Text is redacted first, because escaping would change what a secret looks like.
 function cellText(value: string, includePii: boolean): string {
-  return redactText(value, { includePii }).value.replace(/[\r\n]+/g, ' ');
+  return revealHidden(redactText(value, { includePii }).value).replace(/[\r\n]+/g, ' ');
 }
 
 // Escapes only what would change the table or the text, so that names stay readable.
@@ -37,6 +39,30 @@ function codeCell(text: string): string {
 }
 
 const maxFindingsShown = 5;
+
+// Leaves out what the characters spell: a pull request comment may be read by an AI reviewer,
+// which could follow it.
+function hiddenSection(findings: readonly HiddenCharacters[], includePii: boolean): string[] {
+  if (!findings.length) return [];
+  const rows = findings.slice(0, maxFindingsShown).map(({ path, characters, codes, message, isNew }) => {
+    const what = characters.map(({ kind, count }) => `${kind} ×${count}`).join(', ');
+    const shownCodes = codes.slice(0, 3).join(', ') + (codes.length > 3 ? ', …' : '');
+    const where = codeCell(cellText(path, includePii));
+    return `| ${where}${isNew ? ' (new)' : ''} | ${what} (${shownCodes})${message ? '. **They spell a hidden message**' : ''} |`;
+  });
+  const hidden = findings.length - rows.length;
+  return [
+    '### Hidden characters',
+    '',
+    'These texts contain characters that people cannot see but an AI still reads. They can hide instructions, or be left over from copying. This does not fail the check.',
+    '',
+    '| Where | Found |',
+    '| --- | --- |',
+    ...rows,
+    ...(hidden > 0 ? [`| and ${hidden} more | |`] : []),
+    '',
+  ];
+}
 
 function providerSection(warnings: readonly ProviderWarning[], includePii: boolean): string[] {
   if (!warnings.length) return [];
@@ -88,6 +114,7 @@ export function formatMarkdownSummary(
     '| --- | --- | --- |',
     ...rows,
     '',
+    ...hiddenSection(options.hiddenCharacters ?? [], includePii),
     ...providerSection(options.providerWarnings ?? [], includePii),
     '---',
     '*Generated locally (zero uploads) with [PlainDebug](https://plaindebug.com/schema-diff/)*',

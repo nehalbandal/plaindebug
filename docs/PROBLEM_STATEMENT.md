@@ -22,7 +22,7 @@ MCP was the starting point and is still the best-covered case.
 
 | Problem | Works today | Not built yet |
 | --- | --- | --- |
-| P1 | Tool definitions in MCP, OpenAI and Anthropic formats. From the next release, the CLI and PR check also warn when Anthropic or OpenAI is likely to refuse a tool | Structured-output (response) schemas, which would need output-side rules |
+| P1 | Tool definitions in MCP, OpenAI and Anthropic formats. From the next release, the CLI and PR check also warn when Anthropic or OpenAI is likely to refuse a tool, and when text has hidden characters | Structured-output (response) schemas, which would need output-side rules |
 | P2 | Any JSON: `tools/call` payloads, logs, traces, retrieved chunks | Formats that are not a single JSON document, such as JSON Lines |
 
 Public pages claim only what is in the "Works today" column.

@@ -16,7 +16,7 @@ npx @plaindebug/cli baseline.json candidate.json
 
 It exits `1` when a change would break callers, such as a removed tool or a newly required input.
 
-The report also warns when Anthropic or OpenAI is likely to refuse one of your tools, even though it is valid MCP. These warnings never change the exit code. [Why this happens](docs/problems/provider-refusals.md).
+The report also warns when Anthropic or OpenAI is likely to refuse one of your tools, even though it is valid MCP. It points out [characters that people can't see but an AI can read](docs/problems/hidden-characters.md) too. These warnings never change the exit code. [Why tools are refused](docs/problems/provider-refusals.md).
 
 ### 1. Save your tool list
 

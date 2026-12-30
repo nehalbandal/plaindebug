@@ -30,13 +30,14 @@ SMOKE_URL=https://your-live-address npm run test:smoke
 
 Pages send `no-transform` (see `apps/web/public/_headers`), so that Cloudflare does not add its own scripts. It also stops Cloudflare compressing the HTML, so a page costs its full size. Scripts under `assets/` are still compressed.
 
-| Page | HTML bytes on 2026-12-29 |
+| Page | HTML bytes on 2026-12-30 |
 | --- | --- |
 | `/` | 1,244 |
 | `/schema-diff/` | 723 |
 | `/mcp-inspector/` | 527 |
-| `/learn/contract-diffs/` | 10,399 |
-| `/learn/payload-redaction/` | 5,312 |
+| `/redact/` | 730 |
+| `/learn/contract-diffs/` | 10,834 |
+| `/learn/payload-redaction/` | 5,751 |
 | `/learn/schema-inspection/` | 3,921 |
 
 **Act when a page's HTML passes 20 KB:** shorten or split the page. If that is not enough, weigh compression against the injected scripts again.

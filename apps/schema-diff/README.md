@@ -22,7 +22,7 @@ A client-only JSON-RPC / MCP tool-schema comparison utility. Paste an older payl
 
 The app parses and compares payloads in the browser. It has no application backend, telemetry, external font, CDN, or network API requests, and it does not persist editor contents. The deployed route has a strict Content Security Policy with `connect-src 'none'`.
 
-The redactor always masks bearer credentials, JWTs, common vendor key formats (such as OpenAI, GitHub, AWS and Slack), plus values under keys containing `password`, `passwd`, `secret`, `token`, `authorization`, or `apikey`. Token counts such as `max_tokens` and tokenizer names are kept. The optional PII setting also masks email addresses, IPv4 addresses, UUIDs, US social security numbers, and phone numbers written with a `+` country code or in North American format such as `415-555-0132`. Unformatted numbers are not detected. Redaction happens on copies; the editor text itself is unchanged. Check the displayed redaction count and review copied output before sharing.
+The redactor always masks bearer credentials, JWTs, common vendor key formats (such as OpenAI, GitHub, AWS and Slack), plus values under keys containing `password`, `passwd`, `secret`, `token`, `authorization`, or `apikey`. Token counts such as `max_tokens` and tokenizer names are kept. The optional PII setting also masks email addresses, IPv4 addresses, UUIDs, US social security numbers, the user name in folder paths such as `/home/maya`, and phone numbers written with a `+` country code or in North American format such as `415-555-0132`. Unformatted numbers are not detected. Redaction happens on copies; the editor text itself is unchanged. Check the displayed redaction count and review copied output before sharing.
 
 ## Development
 

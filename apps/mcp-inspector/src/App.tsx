@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import AnalysisWorker from './workers/analysis.worker?worker';
-import { redactJson } from '@plaindebug/core';
+import { cleanText } from '@plaindebug/core';
 import { SAMPLES } from './data/samples';
 import { MinifierDiff } from './components/MinifierDiff';
 import { buildFixPrompt } from './utils/fixPrompt';
 import { formatJsonErrorHint } from './utils/jsonErrorHint';
+import { isLogText } from './utils/logText';
 import { validateMcpPayload } from './utils/validateMcpPayload';
 
 import type {
@@ -30,14 +31,16 @@ export function App() {
   const validation = useMemo(() => validateMcpPayload(rawJson), [rawJson]);
   const redactionScan = useMemo(() => {
     try {
-      return redactJson(JSON.parse(rawJson));
+      JSON.parse(rawJson);
     } catch (parseError) {
       if (parseError instanceof SyntaxError) return null;
       throw parseError;
     }
+    return cleanText(rawJson);
   }, [rawJson]);
-  const detectedPatterns = redactionScan?.hits ?? [];
-  const redactionCount = detectedPatterns.reduce((total, hit) => total + hit.count, 0);
+  const isLog = useMemo(() => isLogText(rawJson), [rawJson]);
+  const detectedPatterns = redactionScan?.hidden ?? [];
+  const redactionCount = redactionScan?.count ?? 0;
   const errorHint =
     validation.outerError ??
     (error ? formatJsonErrorHint(error, rawJson) : null);
@@ -133,7 +136,7 @@ export function App() {
       return;
     }
     try {
-      await navigator.clipboard.writeText(JSON.stringify(redactionScan.value, null, 2));
+      await navigator.clipboard.writeText(redactionScan.text);
       setRedactorMessage(`Copied redacted JSON · ${redactionCount} ${redactionCount === 1 ? 'redaction' : 'redactions'}.`);
     } catch (copyError) {
       setRedactorMessage(
@@ -294,7 +297,17 @@ export function App() {
                 className="w-full whitespace-pre overflow-x-auto rounded border border-slate-800 bg-slate-950 p-3 font-mono text-xs leading-relaxed text-slate-100 focus:border-sky-500 focus:outline-none lg:max-h-[55vh] lg:overflow-y-auto"
               />
 
-              {errorHint && (
+              {isLog && (
+                <p
+                  role="status"
+                  className="m-0 rounded border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-950"
+                >
+                  This looks like a log or a session file, and the inspector reads one JSON document. To hide
+                  secrets in it, paste it into the{' '}
+                  <a href="/redact/" className="font-semibold text-sky-800 underline">Redactor</a>.
+                </p>
+              )}
+              {errorHint && !isLog && (
                 <div
                   role="alert"
                   className="space-y-1 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900"
@@ -362,7 +375,7 @@ export function App() {
                 {redactorMessage && <p className="m-0 text-xs text-violet-900" role="status">{redactorMessage}</p>}
                 {showRedactedPreview && redactionScan && (
                   <pre className="m-0 max-h-64 overflow-auto rounded border border-violet-200 bg-white p-3 font-mono text-xs text-slate-800">
-                    {JSON.stringify(redactionScan.value, null, 2)}
+                    {redactionScan.text}
                   </pre>
                 )}
               </section>

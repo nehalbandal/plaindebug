@@ -8,6 +8,7 @@
     "dev": "npm run build:core && node scripts/dev.mjs",
     "dev:inspector": "npm run build:core && npm --workspace=apps/mcp-inspector run dev",
     "dev:schema-diff": "npm run build:core && npm --workspace=apps/schema-diff run dev",
+    "dev:redactor": "npm run build:core && npm --workspace=apps/redactor run dev",
     "build:core": "npm run build --workspace=packages/core",
     "build:cli": "npm run build --workspace=packages/cli",
     "typecheck": "npm run build:core && npm run typecheck --workspaces --if-present",
@@ -16,7 +17,7 @@
     "release:version": "node scripts/release.mjs",
     "check:publish": "node scripts/check-publish-folder.mjs",
     "check:provider-docs": "node scripts/check-provider-docs.mjs",
-    "build:all": "npm run build:core && npm run build:cli && npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-inspector && npm run build --workspace=apps/schema-diff && node scripts/assemble-worker-assets.mjs",
+    "build:all": "npm run build:core && npm run build:cli && npm run build --workspace=apps/web && npm run build --workspace=apps/mcp-inspector && npm run build --workspace=apps/schema-diff && npm run build --workspace=apps/redactor && node scripts/assemble-worker-assets.mjs",
     "lint": "oxlint --deny-warnings",
     "test:smoke": "playwright test"
   },

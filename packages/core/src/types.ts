@@ -88,11 +88,32 @@ export type RedactionCategory =
   | 'IPv4 address'
   | 'UUID'
   | 'US SSN'
+  | 'User name'
   | 'Phone number';
 
 export interface RedactionHit {
   category: RedactionCategory;
   count: number;
+}
+
+/** What was hidden of one kind. It never holds the values themselves. */
+export interface HiddenGroup {
+  category: RedactionCategory;
+  /** How many places were changed. */
+  count: number;
+  /** How many different values those were. */
+  different: number;
+  /** The first few lines of the cleaned text where this kind was hidden. */
+  lines: number[];
+}
+
+export interface CleanedText {
+  /** `text` when at least one line is not JSON. Secrets are then harder to recognise by name. */
+  format: 'json' | 'jsonl' | 'text';
+  text: string;
+  lineCount: number;
+  count: number;
+  hidden: HiddenGroup[];
 }
 
 export interface RedactionOptions {

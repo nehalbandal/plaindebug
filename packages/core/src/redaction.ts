@@ -16,6 +16,23 @@ const jsonSchemaTypePattern = /^(string|number|integer|boolean|object|array|null
 // Encrypted reasoning is long base64. A function signature is not.
 const encodedBlobPattern = /^[A-Za-z0-9+/_=-]{40,}$/;
 const REDACTED = '[REDACTED]';
+const labelNames: Record<RedactionCategory, string> = {
+  'Sensitive field': 'SECRET',
+  'Bearer token': 'TOKEN',
+  'API key': 'API_KEY',
+  'Private key': 'PRIVATE_KEY',
+  Cookie: 'COOKIE',
+  'URL credential': 'URL_SECRET',
+  Email: 'EMAIL',
+  'IPv4 address': 'IP',
+  UUID: 'UUID',
+  'US SSN': 'SSN',
+  'User name': 'USER',
+  'Phone number': 'PHONE',
+};
+const labelText = String.raw`\[(?:REDACTED|(?:${Object.values(labelNames).join('|')})_\d+)\]`;
+const startsMaskedPattern = new RegExp(`^${labelText}`);
+const isMasked = (text: string) => startsMaskedPattern.test(text);
 
 // Quotes may be escaped, because logs often hold JSON inside a JSON string.
 // Repeats are capped so that long runs of backslashes stay fast.
@@ -68,7 +85,31 @@ const versionBefore = String.raw`(?<!version(?:\\{0,7}["'])?\s{0,3}[:=]?\s{0,3}(
 const dottedVersionPattern = /^\d+(?:\.\d+){3}$/;
 const ipv4 = String.raw`(?:(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\.){3}(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)\b`;
 
+// The name in "C:\Users\maya", "/Users/maya" or "/home/maya". A web address such as
+// "example.com/home/about" or "/v2/Users/42" has a word right before it, so it is left alone.
+const pathBreak = String.raw`(?:\\{1,8}|/)`;
+const homeFolder = [
+  String.raw`(?:(?<![A-Za-z0-9])[A-Za-z]:|(?<![\w.])/(?:mnt/)?[A-Za-z]|(?<![\w.%}-]))${pathBreak}Users${pathBreak}`,
+  String.raw`(?<![\w.%}-])/home/`,
+].join('|');
+// Accounts that many computers share, and stand-ins for a name.
+const sharedAccounts = 'Public|Default|All Users|Shared|shared|runner|runneradmin|ubuntu|ec2-user|node|vscode|linuxbrew|root|[Uu]ser|[Uu]sername|you';
+const nameText = String.raw`[^\\/:*?"'<>|\s,;()[\]{}$%&=#\x60~]+`;
+const notShared = String.raw`(?!(?:${sharedAccounts})(?![\w-]))`;
+// The start of a line of "ls -l", up to the owner.
+const listedFile = String.raw`(?<![\w-])[-dl][r-][w-][xsS-][r-][w-][xsS-][r-][w-][xtT-][.+@]?\s+\d+\s+`;
+const userNamePattern = new RegExp([
+  // Windows names can contain spaces. Only a following "\" shows where such a name ends.
+  String.raw`(?<=(?:${homeFolder}))${notShared}(?:${nameText}(?: ${nameText}){1,2}(?=\\)|${nameText}(?<!\.))`,
+  // Claude Code names its project folders after the path, with "-" for every other character.
+  String.raw`(?<=projects${pathBreak}(?:[A-Za-z]-)?-(?:Users|home)-)${notShared}[^\W_]+`,
+  // The owner of a file, and the group when it has the same name.
+  String.raw`(?<=${listedFile})${notShared}[A-Za-z][\w.-]*(?=\s)`,
+  String.raw`(?<=${listedFile}([A-Za-z][\w.-]*)\s+)${notShared}\1(?=\s)`,
+].join('|'), 'g');
+
 const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
+  { category: 'User name', pattern: userNamePattern },
   // "git@github.com" is the login every Git server uses, not a person.
   { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))(?!git@)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { category: 'UUID', pattern: /(?:\b|(?<=\\[nrt]))[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
@@ -91,9 +132,41 @@ const categories: RedactionCategory[] = [
   'UUID',
   'US SSN',
   'Phone number',
+  'User name',
 ];
 
 type Counts = Partial<Record<RedactionCategory, number>>;
+
+/** Gives a hidden value its replacement. Without one, every value becomes `[REDACTED]`. */
+type Labeler = (category: RedactionCategory, value: JsonValue) => string;
+
+interface Tally {
+  counts: Counts;
+  label?: Labeler;
+}
+
+/** Numbers each different value, so that the same value gets the same label everywhere. */
+export function createLabeler(isTaken: (label: string) => boolean) {
+  const byValue = new Map<string, string>();
+  const issued = new Map<string, RedactionCategory>();
+  const last: Counts = {};
+  const label: Labeler = (category, value) => {
+    // "Bearer abc" in a header and "abc" in a field are the same token.
+    const text = typeof value === 'string' ? value.replace(/^Bearer\s+/i, '') : JSON.stringify(value);
+    const key = ['Email', 'UUID', 'User name'].includes(category) ? text.toLowerCase() : text;
+    const known = byValue.get(key);
+    if (known) return known;
+    let next: string;
+    do {
+      last[category] = (last[category] ?? 0) + 1;
+      next = `[${labelNames[category]}_${last[category]}]`;
+    } while (isTaken(next));
+    byValue.set(key, next);
+    issued.set(next, category);
+    return next;
+  };
+  return { label, issued };
+}
 
 function patternsFor(options: RedactionOptions) {
   return options.includePii
@@ -125,9 +198,9 @@ function countPatternMatches(value: JsonValue, patterns: typeof credentialPatter
   }
 }
 
-function mask(counts: Counts, category: RedactionCategory) {
-  increment(counts, category);
-  return REDACTED;
+function mask(tally: Tally, category: RedactionCategory, value: JsonValue) {
+  increment(tally.counts, category);
+  return tally.label ? tally.label(category, value) : REDACTED;
 }
 
 function isSensitiveText(key: string, value: string) {
@@ -136,50 +209,50 @@ function isSensitiveText(key: string, value: string) {
   return isSensitiveField(key, isCount ? Number.parseFloat(value) : value);
 }
 
-function maskAssignedValue(key: string, raw: string, counts: Counts) {
+function maskAssignedValue(key: string, raw: string, tally: Tally) {
   const quoted = quotedPattern.exec(raw);
   const value = quoted ? quoted[2] : raw;
-  if (!value || value.startsWith(REDACTED) || !isSensitiveText(key, value)) return raw;
-  const masked = mask(counts, 'Sensitive field');
+  if (!value || isMasked(value) || !isSensitiveText(key, value)) return raw;
+  const masked = mask(tally, 'Sensitive field', value);
   return quoted ? quoted[1] + masked + raw.slice(quoted[1].length + value.length) : masked;
 }
 
 // Finds secrets by the name next to them: headers, URLs, KEY=value and embedded JSON.
-function redactNamedSecrets(text: string, counts: Counts) {
+function redactNamedSecrets(text: string, tally: Tally) {
   const maskAssignment = (match: string, before: string, key: string, separator: string) => {
     const prefix = before + key + separator;
-    return prefix + maskAssignedValue(key, match.slice(prefix.length), counts);
+    return prefix + maskAssignedValue(key, match.slice(prefix.length), tally);
   };
 
   return text
-    .replace(privateKeyPattern, () => mask(counts, 'Private key'))
-    .replace(cookieHeaderPattern, (_match, header: string) => header + mask(counts, 'Cookie'))
+    .replace(privateKeyPattern, (key: string) => mask(tally, 'Private key', key))
+    .replace(cookieHeaderPattern, (match, header: string) => header + mask(tally, 'Cookie', match.slice(header.length)))
     .replace(urlPasswordPattern, (match, before: string, password: string) =>
-      password === REDACTED ? match : `${before}${mask(counts, 'URL credential')}@`)
+      isMasked(password) ? match : `${before}${mask(tally, 'URL credential', password)}@`)
     .replace(urlQueryPattern, (match, before: string, key: string, value: string) => {
       const isSigned = /^(key|sig)$|signature$/i.test(key) && value.length >= 16;
-      if (value.startsWith(REDACTED) || !(isSigned || isSensitiveText(key, value))) return match;
-      return `${before}${key}=${mask(counts, 'URL credential')}`;
+      if (isMasked(value) || !(isSigned || isSensitiveText(key, value))) return match;
+      return `${before}${key}=${mask(tally, 'URL credential', value)}`;
     })
     .replace(envLinePattern, maskAssignment)
     .replace(assignmentPattern, maskAssignment)
     .replace(quotedKeyPattern, maskAssignment);
 }
 
-function redactString(value: string, patterns: typeof credentialPatterns, counts: Counts) {
-  let output = redactNamedSecrets(value, counts);
+function redactString(value: string, patterns: typeof credentialPatterns, tally: Tally) {
+  let output = redactNamedSecrets(value, tally);
   for (const { category, pattern } of patterns) {
-    output = output.replace(pattern, () => {
-      increment(counts, category);
-      return REDACTED;
-    });
+    output = output.replace(pattern, (match: string) => mask(tally, category, match));
   }
   return output;
 }
 
 function normalizeKey(key: string) {
+  // Of a path such as "/prod/db/password" or "C:\\token-app\\a.md" only the last part is the name.
+  const parts = key.split(/[\\/]+/).filter(Boolean);
+  const name = parts.length > 2 ? parts[parts.length - 1] : key;
   // A tokenizer is a model setting, not a credential.
-  return key.replace(/[^a-z]/gi, '').toLowerCase().replace(/tokenizer/g, '');
+  return name.replace(/[^a-z]/gi, '').toLowerCase().replace(/tokenizer/g, '');
 }
 
 function isJsonSchema(value: JsonValue) {
@@ -236,38 +309,46 @@ export function hasSensitiveKey(record: { [key: string]: JsonValue }, key: strin
 }
 
 // Keeps cookie names and settings such as "domain", and masks the values.
-function redactCookies(value: JsonValue, patterns: typeof credentialPatterns, counts: Counts): JsonValue {
+function redactCookies(value: JsonValue, patterns: typeof credentialPatterns, tally: Tally): JsonValue {
   if (value === null || value === '' || typeof value === 'boolean') return value;
-  if (typeof value !== 'object') return mask(counts, 'Cookie');
-  if (Array.isArray(value)) return value.map((item) => redactCookies(item, patterns, counts));
+  if (typeof value === 'string' && tally.label && isMasked(value)) return value;
+  if (typeof value !== 'object') return mask(tally, 'Cookie', value);
+  if (Array.isArray(value)) return value.map((item) => redactCookies(item, patterns, tally));
   const isCookieRecord = 'name' in value && 'value' in value;
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [
       key,
       isCookieRecord && key !== 'value'
-        ? redactValue(child, patterns, counts)
-        : redactCookies(child, patterns, counts),
+        ? redactValue(child, patterns, tally)
+        : redactCookies(child, patterns, tally),
     ]),
   );
 }
 
-function redactValue(value: JsonValue, patterns: typeof credentialPatterns, counts: Counts): JsonValue {
-  if (typeof value === 'string') return redactString(value, patterns, counts);
-  if (Array.isArray(value)) return value.map((item) => redactValue(item, patterns, counts));
+function redactValue(value: JsonValue, patterns: typeof credentialPatterns, tally: Tally): JsonValue {
+  if (typeof value === 'string') return redactString(value, patterns, tally);
+  if (Array.isArray(value)) return value.map((item) => redactValue(item, patterns, tally));
   if (value !== null && typeof value === 'object') {
     return Object.fromEntries(
       Object.entries(value).map(([key, child]) => {
         const name = nameOfValue(value, key);
-        if (isCookieKey(name) && !isJsonSchema(child)) return [key, redactCookies(child, patterns, counts)];
+        // Logs also use emails and IDs as names. Only labels keep two such names apart.
+        const writtenKey = tally.label ? redactString(key, patterns, tally) : key;
+        if (isCookieKey(name) && !isJsonSchema(child)) return [writtenKey, redactCookies(child, patterns, tally)];
         if (isSensitiveField(name, child) || isEncryptedReasoning(key, child, value.type)) {
-          const previousCount = countTotal(counts);
-          countPatternMatches(child, patterns, counts);
-          if (countTotal(counts) === previousCount) increment(counts, 'Sensitive field');
+          if (tally.label) {
+            // Leave a file that was already cleaned as it is.
+            const isDone = typeof child === 'string' && isMasked(child);
+            return [writtenKey, isDone ? child : mask(tally, 'Sensitive field', child)];
+          }
+          const previousCount = countTotal(tally.counts);
+          countPatternMatches(child, patterns, tally.counts);
+          if (countTotal(tally.counts) === previousCount) increment(tally.counts, 'Sensitive field');
           return [key, REDACTED];
         }
         // The name says that a value such as "1.2.3.4" is not an IP address.
-        if (/version$/i.test(name) && typeof child === 'string' && dottedVersionPattern.test(child)) return [key, child];
-        return [key, redactValue(child, patterns, counts)];
+        if (/version$/i.test(name) && typeof child === 'string' && dottedVersionPattern.test(child)) return [writtenKey, child];
+        return [writtenKey, redactValue(child, patterns, tally)];
       }),
     );
   }
@@ -308,7 +389,7 @@ export function redactJson(
   options: RedactionOptions = { includePii: true },
 ): RedactionResult<JsonValue> {
   const counts: Counts = {};
-  return result(redactValue(value, patternsFor(options), counts), counts);
+  return result(redactValue(value, patternsFor(options), { counts }), counts);
 }
 
 export function redactText(
@@ -316,5 +397,17 @@ export function redactText(
   options: RedactionOptions = { includePii: true },
 ): RedactionResult<string> {
   const counts: Counts = {};
-  return result(redactString(value, patternsFor(options), counts), counts);
+  return result(redactString(value, patternsFor(options), { counts }), counts);
+}
+
+/** Like `redactJson` and `redactText`, but each different value gets a label of its own. */
+export function createLabelRedactor(label: Labeler, options: RedactionOptions) {
+  const patterns = patternsFor(options);
+  const tally: Tally = { counts: {}, label };
+  return {
+    json: (value: JsonValue) => redactValue(value, patterns, tally),
+    text: (value: string) => redactString(value, patterns, tally),
+    /** How many values were hidden so far. */
+    total: () => countTotal(tally.counts),
+  };
 }

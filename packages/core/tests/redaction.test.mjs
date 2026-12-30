@@ -374,3 +374,39 @@ test('stays fast on long text', () => {
     assert.ok(performance.now() - start < 2000, JSON.stringify(unit));
   }
 });
+
+test('judges a path used as a name by its last part', () => {
+  const kept = { 'C:\\repos\\token-app\\notes.md': { version: 1 }, '/home/secret-santa/list.txt': 'x' };
+  assert.deepEqual(redactJson(kept).value, kept);
+  assert.deepEqual(redactJson({ '/prod/db/password': 'x', 'token/id': 'y' }).value, { '/prod/db/password': '[REDACTED]', 'token/id': '[REDACTED]' });
+});
+
+test('hides the user name in folder paths and file listings', () => {
+  const hidden = [
+    ['C:\\Users\\maya\\repo', 'C:\\Users\\[REDACTED]\\repo'],
+    ['C:\\\\Users\\\\maya\\\\repo', 'C:\\\\Users\\\\[REDACTED]\\\\repo'],
+    ['C:\\Users\\Maya Lind\\repo', 'C:\\Users\\[REDACTED]\\repo'],
+    ['c:/Users/maya/x and /c/Users/maya', 'c:/Users/[REDACTED]/x and /c/Users/[REDACTED]'],
+    ['/mnt/c/Users/maya/x', '/mnt/c/Users/[REDACTED]/x'],
+    ['at /Users/maya.lind/app.js:3', 'at /Users/[REDACTED]/app.js:3'],
+    ['cwd=/home/maya', 'cwd=/home/[REDACTED]'],
+    ['see "/home/maya", then file:///home/maya.', 'see "/home/[REDACTED]", then file:///home/[REDACTED].'],
+    ['~/.claude/projects/C--Users-maya-repo/a', '~/.claude/projects/C--Users-[REDACTED]-repo/a'],
+    ['.claude\\projects\\-home-maya-repo', '.claude\\projects\\-home-[REDACTED]-repo'],
+    ['-rw-r--r-- 1 maya 197609 20 Dec 29 a.md', '-rw-r--r-- 1 [REDACTED] 197609 20 Dec 29 a.md'],
+    ['drwxr-xr-x@ 5 maya  maya 160 b', 'drwxr-xr-x@ 5 [REDACTED]  [REDACTED] 160 b'],
+    ['-rwxr-xr-x 1 maya staff 160 c', '-rwxr-xr-x 1 [REDACTED] staff 160 c'],
+  ];
+  for (const [before, after] of hidden) assert.equal(redactText(before).value, after);
+  assert.deepEqual(redactText('/home/maya').hits, [{ category: 'User name', count: 1 }]);
+  assert.equal(redactText('/home/maya', { includePii: false }).value, '/home/maya');
+});
+
+test('leaves shared accounts, web addresses and stand-ins alone', () => {
+  for (const text of [
+    'C:\\Users\\Public\\x', 'C:\\Users\\Default', '/home/runner/work', '/Users/Shared/x', '/home/node/app', '/home/user/x',
+    'https://example.com/home/about', 'GET /v2/Users/42', 'GET /users/42', '/api/home/list', 'src/home/index.ts',
+    '/home/$USER/x', 'C:\\Users\\%USERNAME%\\x', '/home/<name>/x', '/Users/.../x', '/home/', 'nav-home-link',
+    '-rw-r--r-- 1 root root 20 a', '-rw-r--r-- 1 1000 1000 20 a',
+  ]) assert.equal(redactText(text).value, text);
+});

@@ -40,7 +40,7 @@ beforeEach(() => {
   }
 
   // What assembling adds to the root dist/.
-  for (const tool of ['schema-diff', 'mcp-inspector']) {
+  for (const tool of ['schema-diff', 'mcp-inspector', 'redact']) {
     write(`dist/${tool}/index.html`, page(`/${tool}/assets/app.js`));
     write(`dist/${tool}/assets/app.js`);
   }
@@ -57,6 +57,7 @@ test('fails when wrangler.jsonc publishes only the landing page', () => {
   assert.deepEqual(checkPublishFolder(root).problems, [
     'missing schema-diff/index.html',
     'missing mcp-inspector/index.html',
+    'missing redact/index.html',
   ]);
 });
 
@@ -69,7 +70,7 @@ test('fails when a page loads a file that was not published', () => {
 
 test('fails when the publish folder does not exist', () => {
   configure('./missing');
-  assert.equal(checkPublishFolder(root).problems.length, 5);
+  assert.equal(checkPublishFolder(root).problems.length, 6);
 });
 
 test('fails when a page grows past the size limit', () => {

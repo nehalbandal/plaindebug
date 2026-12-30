@@ -25,3 +25,7 @@
 /mcp-inspector/assets/*
   ! Cache-Control
   Cache-Control: public, max-age=31536000, immutable
+
+/redact/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=31536000, immutable

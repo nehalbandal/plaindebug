@@ -8,7 +8,7 @@ Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATE
 
 | Problem | Today | Possible extension |
 | --- | --- | --- |
-| Share debugging data safely | Any JSON document | JSON Lines logs, redaction rules suited to RAG chunks and agent traces |
+| Share debugging data safely | JSON, JSON Lines and plain text logs, on the website | A CLI command, redaction rules suited to RAG chunks and agent traces |
 | Catch changes that break an AI system | MCP, OpenAI and Anthropic tool definitions | Structured-output schemas |
 
 ## Open work
@@ -19,7 +19,7 @@ Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-s
 | --- | --- | --- | --- |
 | 1 | **Provider compatibility check**: warn when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)) | Built for the website, CLI and PR report on 2026-12-30, as warnings only | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
 | 2 | **Hidden characters and clearer description changes** in the diff | Built on 2026-12-30: invisible Unicode is flagged on the website, CLI and PR report, as warnings only ([the problem](problems/hidden-characters.md)). Every change says why it matters, and the website marks the changed words of a description | Normal text such as emoji or right-to-left languages triggers it |
-| 3 | **Clean session files and logs for sharing** | JSON Lines and plain text in the browser, and a CLI `redact` command. The same value always gets the same label (`[EMAIL_1]`), with a report of what was removed | Nobody outside the project reports a missed or over-hidden value within three months |
+| 3 | **Clean session files and logs for sharing** | Built for the website on 2026-12-30 as a tool of its own, the Redactor at `/redact/`: JSON Lines and plain text, with the same label for the same value (`[EMAIL_1]`) and a report of what was hidden. Next: a CLI `redact` command that uses the same `cleanText` | Nobody outside the project reports a missed or over-hidden value within three months |
 | 4 | **Response-schema diff** for structured outputs | Recognise OpenAI's `response_format`, and add a "this is a response schema" switch. Today a plain response schema is judged as an input, so its verdicts are backwards | Nobody mentions it within three months |
 | 5 | **Test saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
 
@@ -41,7 +41,9 @@ Since 0.3.0:
 - An input or output schema that does not say `type: "object"` at its top level is now breaking, because apps refuse the whole list. For outputs this applies only up to MCP 2025-11-25: `--mcp-version 2026-07-28` turns it off. **Checks that passed can now fail.**
 - When the PR check template moves to 0.4, add an `MCP_VERSION` setting to it that is passed as `--mcp-version`. The option does not exist in 0.3, so it cannot be added earlier.
 - A tool list that is only one page (`nextCursor`) gets a warning in the report, and `incompleteLists` in the JSON report.
-- Core also exports `explainChange`, `compareText` and `findIncompleteLists`.
+- Core also exports `explainChange`, `compareText`, `findIncompleteLists` and `cleanText`.
+- The user name in folder paths (`C:\\Users\\maya`, `/home/maya`) is now hidden with other personal data.
+- Fixed: a path used as a name, such as `C:\\repos\\token-app\\a.md`, no longer hides its whole value.
 
 ## Split on the next big edit
 

@@ -25,7 +25,7 @@ Nehal is the solo maintainer and is new to Claude Code. Explain what a change do
 | Path | What it is |
 | --- | --- |
 | `packages/core` (`@plaindebug/core`) | Diff, change explanations, word comparison, provider warnings, hidden characters, redaction, Markdown summary. All contract and redaction logic lives here. |
-| `packages/cli` (`@plaindebug/cli`, bin `plaindebug-diff`) | Wraps core: files or stdin, exit codes. |
+| `packages/cli` (`@plaindebug/cli`, bin `plaindebug-diff`) | Wraps core: files or stdin, exit codes. Compares two tool lists, or cleans one file with `redact`. |
 | `apps/web` | Landing page at `/`; static articles in `public/learn/`. |
 | `apps/schema-diff` | Served at `/schema-diff/`. |
 | `apps/mcp-inspector` | Payload inspector, served at `/mcp-inspector/`. Analyzes in a Web Worker. |

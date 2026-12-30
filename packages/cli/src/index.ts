@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { realpathSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { fileURLToPath } from 'node:url';
 import {
@@ -15,8 +15,11 @@ import {
   redactJson,
   type JsonValue,
 } from '@plaindebug/core';
+import { fail, messageOf, readBytes, writeOutput } from './io.ts';
+import { runRedact } from './redact.ts';
 
 const usage = `Usage: plaindebug-diff [options] <baseline.json|-> <candidate.json|->
+       plaindebug-diff redact [options] <file|->
 
 Compare MCP, OpenAI or Anthropic tool definitions locally. Also warns when Anthropic
 or OpenAI is likely to refuse a candidate tool. Warnings never change the exit code.
@@ -29,7 +32,9 @@ Options:
   --out <path>               Write output to a file, creating parent directories
   -h, --help                 Show this help
 
-Use '-' for one input to read its JSON content from stdin.`;
+Use '-' for one input to read its JSON content from stdin.
+
+To hide secrets in a log or session file before you share it, see 'plaindebug-diff redact --help'.`;
 
 type ParsedInput = { value: JsonValue } | { error: string };
 type ParsedCommandLine = {
@@ -46,15 +51,6 @@ type CommandLineResult =
   | { parsed: ParsedCommandLine }
   | { error: string };
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-function fail(message: string): number {
-  process.stderr.write(`Error: ${message}\n`);
-  return 2;
-}
-
 function parseJson(text: string, label: string): ParsedInput {
   try {
     const value: JsonValue = JSON.parse(text);
@@ -65,12 +61,8 @@ function parseJson(text: string, label: string): ParsedInput {
 }
 
 function readInput(path: string, label: string): { text: string } | { error: string } {
-  try {
-    return { text: path === '-' ? readFileSync(0, 'utf8') : readFileSync(path, 'utf8') };
-  } catch (error) {
-    const source = path === '-' ? 'stdin' : `file '${path}'`;
-    return { error: `Unable to read ${label} from ${source}: ${messageOf(error)}` };
-  }
+  const input = readBytes(path, label);
+  return 'error' in input ? input : { text: input.bytes.toString('utf8') };
 }
 
 function parseCommandLine(args: string[]): CommandLineResult {
@@ -193,27 +185,19 @@ function run(args: string[]): number {
   }
   output += '\n';
 
-  if (values.out !== undefined) {
-    const outputPath = resolve(values.out);
-    try {
-      mkdirSync(dirname(outputPath), { recursive: true });
-      writeFileSync(outputPath, output, 'utf8');
-    } catch (error) {
-      return fail(`Unable to write output file '${values.out}': ${messageOf(error)}`);
-    }
-  } else {
-    process.stdout.write(output);
-  }
+  const writeError = writeOutput(output, values.out);
+  if (writeError) return fail(writeError);
 
   return failOn === 'breaking' && counts.breaking > 0 ? 1 : 0;
 }
 
 export function runCli(args: string[] = process.argv.slice(2)): number {
+  const isRedact = args[0] === 'redact';
   try {
-    return run(args);
+    return isRedact ? runRedact(args.slice(1)) : run(args);
   } catch (error) {
     // Exit 1 means breaking changes, so a crash must not end with it.
-    return fail(`Unable to compare the inputs: ${messageOf(error)}`);
+    return fail(`Unable to ${isRedact ? 'clean the text' : 'compare the inputs'}: ${messageOf(error)}`);
   }
 }
 

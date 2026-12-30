@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
+import { decodeText } from '@plaindebug/core';
 import { Report } from './Report';
 import { SAMPLES } from './samples';
-import { cleanedFileName, decodeText, maxEditorLength, maxFileBytes } from './textFile';
+import { cleanedFileName, maxEditorLength, maxFileBytes } from './textFile';
 import { useCleanedText } from './useCleanedText';
 
 export default function App() {

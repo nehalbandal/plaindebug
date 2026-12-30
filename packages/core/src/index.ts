@@ -1,5 +1,5 @@
 export { diffJson, estimateTokens } from './analysis.ts';
-export { cleanText } from './clean.ts';
+export { cleanText, decodeText } from './clean.ts';
 export { explainChange } from './explain.ts';
 export { checkHiddenCharacters, revealHidden } from './hidden.ts';
 export { formatMarkdownSummary } from './markdown.ts';

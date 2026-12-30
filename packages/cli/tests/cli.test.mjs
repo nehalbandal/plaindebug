@@ -322,3 +322,62 @@ test('warns about an incomplete list without changing the exit code or showing t
   const json = runCli(['--format', 'json', baselinePath, candidatePath]);
   assert.deepEqual(JSON.parse(json.stdout).incompleteLists, ['candidate']);
 });
+
+test('redact cleans a session file, reports on stderr and keeps the original', (t) => {
+  const { directory, baselinePath } = createFixtures(t, {}, {});
+  const source = '{"user":"maya@example.com","password":"hunter22"}\r\n{ "note": "ok" }\r\n{"text":"mail maya@example.com"}\r\n';
+  const expected = '{"user":"[EMAIL_1]","password":"[SECRET_1]"}\r\n{ "note": "ok" }\r\n{"text":"mail [EMAIL_1]"}\r\n';
+  writeFileSync(baselinePath, source, 'utf8');
+
+  const printed = runCli(['redact', baselinePath]);
+  assert.equal(printed.status, 0);
+  assert.equal(printed.stdout, expected);
+  assert.match(printed.stderr, /^3 lines, read as JSON Lines\.\nHidden:\n/);
+  assert.match(printed.stderr, /Email +2 places, 1 different value, first on line 1, 3\n/);
+  assert.doesNotMatch(printed.stderr, /maya|hunter22/);
+
+  const outputPath = join(directory, 'new', 'cleaned.jsonl');
+  const saved = runCli(['redact', '--out', outputPath, baselinePath]);
+  assert.equal(saved.status, 0);
+  assert.equal(saved.stdout, '');
+  assert.equal(readFileSync(outputPath, 'utf8'), expected);
+  assert.equal(readFileSync(baselinePath, 'utf8'), source);
+});
+
+test('redact reads stdin, UTF-16 files and JSON, and can keep personal data', (t) => {
+  const { baselinePath } = createFixtures(t, {}, {});
+  const log = runCli(['redact', '--secrets-only', '-'], 'user=maya@example.com DB_PASSWORD=hunter22\n');
+  assert.equal(log.stdout, 'user=maya@example.com DB_PASSWORD=[SECRET_1]\n');
+  assert.match(log.stderr, /Personal data, such as emails and phone numbers, is not hidden/);
+
+  writeFileSync(baselinePath, '\uFEFF{"email":"maya@example.com"}\r\n', 'utf16le');
+  assert.equal(runCli(['redact', baselinePath]).stdout, '{\n  "email": "[EMAIL_1]"\n}\n');
+
+  const nothing = runCli(['redact', '-'], 'all good\n');
+  assert.equal(nothing.stdout, 'all good\n');
+  assert.match(nothing.stderr, /Found nothing to hide/);
+});
+
+test('redact refuses wrong usage with exit code 2 and no output', (t) => {
+  const { directory, baselinePath, candidatePath } = createFixtures(t, { a: 1 }, {});
+  const binaryPath = join(directory, 'photo.png');
+  writeFileSync(binaryPath, Buffer.from([1, 0, 2]));
+  const cases = [
+    [['redact'], /Expected exactly one file/],
+    [['redact', baselinePath, candidatePath], /Expected exactly one file/],
+    [['redact', '--format', 'json', baselinePath], /Unknown option '--format'/],
+    [['redact', join(directory, 'missing.log')], /Unable to read the text from file/],
+    [['redact', binaryPath], /is not text/],
+    [['redact', '--out', '', baselinePath], /non-empty path/],
+    [['redact', '--out', join(directory, '.', 'baseline.json'), baselinePath], /keep the original/],
+    [['redact', '--out', directory, baselinePath], /Unable to write output file/],
+  ];
+  for (const [args, message] of cases) {
+    const result = runCli(args);
+    assert.equal(result.status, 2, args.join(' '));
+    assert.equal(result.stdout, '');
+    assert.match(result.stderr, message);
+  }
+  assert.equal(readFileSync(baselinePath, 'utf8'), '{"a":1}');
+  assert.match(runCli(['redact', '--help']).stdout, /plaindebug-diff redact \[options\] <file\|->/);
+});

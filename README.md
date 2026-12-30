@@ -2,7 +2,7 @@
 
 Local-first tools for AI developers: catch tool definition changes that break your app, and strip secrets from debugging data before you share it. No uploads, no account.
 
-Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on JSON, and on the website also on AI session files (JSON Lines) and plain text logs.
+Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on JSON, AI session files (JSON Lines) and plain text logs.
 
 ![A pull request check log showing that the echo tool was removed, a breaking change](docs/images/breaking-change-log.png)
 
@@ -46,6 +46,14 @@ To also catch a list that nobody saved again, set `SERVER` in the workflow to th
 ![A pull request with the failed contract check](docs/images/pull-request-failed-check.png)
 
 A failed check does not block merging by itself. To block it, add `contract-diff` as a required status check in your branch protection rules. The workflow only runs when the files in its `paths` filter change, so remove that filter first; otherwise other pull requests wait on a check that never runs.
+
+## Clean a log before you share it
+
+```sh
+npx @plaindebug/cli redact session.jsonl --out session.cleaned.jsonl
+```
+
+It hides secrets and personal data, and says what it hid and on which lines. It can miss some, so read the result first. [More about `redact`](packages/cli/README.md#clean-a-log-or-session-file). In the browser, use the [Redactor](https://plaindebug.com/redact/).
 
 ## What's here
 

@@ -1,6 +1,6 @@
 # @plaindebug/cli
 
-Catch changes to your AI tool definitions that would break callers, such as a removed tool or a newly required input. Works on MCP, OpenAI and Anthropic formats. It runs locally: no uploads, no account.
+Catch changes to your AI tool definitions that would break callers, such as a removed tool or a newly required input. Works on MCP, OpenAI and Anthropic formats. It can also [hide secrets in logs and AI session files](#clean-a-log-or-session-file) before you share them. It runs locally: no uploads, no account.
 
 ## Use
 
@@ -54,11 +54,32 @@ Text in a tool list can contain characters that people can't see but an AI can r
 
 A tool can be valid MCP and still be refused by the AI provider, sometimes together with every other tool in the request. The report warns when Anthropic or OpenAI is likely to refuse a tool in the candidate file, and links to the evidence. The rules come from official docs and published error reports, not from calling the providers, so warnings never change the exit code. [Read more](https://github.com/nehalbandal/plaindebug/blob/master/docs/problems/provider-refusals.md).
 
+## Clean a log or session file
+
+`redact` hides secrets and personal data, so that you can share the file:
+
+```sh
+npx plaindebug-diff redact session.jsonl --out session.cleaned.jsonl
+
+# From another command; prints the cleaned text
+docker logs my-app 2>&1 | npx plaindebug-diff redact -
+
+# Hide only secrets, and keep personal data such as emails
+npx plaindebug-diff redact --secrets-only server.log
+```
+
+- It reads JSON, JSON Lines (one record per line, as AI session files use) and plain text logs.
+- The same value always gets the same label, such as `[EMAIL_1]`, so a reader can still follow what happened.
+- Your file is not changed. The cleaned text goes to stdout, or to the `--out` file. A report of what was hidden, and on which lines, goes to stderr.
+- In Windows PowerShell, use `--out` rather than `>`, which can damage letters such as `é`.
+
+**Read the result before you share it.** It can miss secrets, above all in plain text, and it does not hide street addresses or names outside folder paths. The [Redactor](https://plaindebug.com/redact/) does the same in the browser.
+
 ## Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| `0` | No breaking changes, or `--fail-on none` was selected |
+| `0` | No breaking changes, or `--fail-on none` was selected. For `redact`: the text was cleaned, whether or not anything was hidden |
 | `1` | Breaking changes found |
 | `2` | Usage error, unreadable input/output, or invalid JSON |
 

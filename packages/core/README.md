@@ -14,7 +14,7 @@ for (const change of changes) console.log(change.title, explainChange(change));
 const { value, count } = redactJson(payload);
 ```
 
-`cleanText(text)` hides secrets in JSON, JSON Lines or a plain text log. The same value always gets the same label, such as `[EMAIL_1]`.
+`cleanText(text)` hides secrets in JSON, JSON Lines or a plain text log. The same value always gets the same label, such as `[EMAIL_1]`. `decodeText(bytes)` reads a UTF-8 or UTF-16 file for it, and gives `undefined` for a file that is not text.
 
 `compareText(before, after)` compares two descriptions word by word.
 

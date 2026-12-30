@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { cleanText } from '../src/index.ts';
+import { cleanText, decodeText } from '../src/index.ts';
 
 const clean = (text, options) => cleanText(text, options).text;
 const lines = (...values) => values.map((value) => JSON.stringify(value)).join('\n') + '\n';
@@ -73,4 +73,12 @@ test('labels the same user name alike in every kind of path', () => {
   const once = clean(lines({ cwd: 'C:\\Users\\Maya\\repo', text: 'ls /c/Users/maya/repo' }, { cwd: '/home/sam', escaped: '"C:\\\\Users\\\\maya"' }));
   assert.equal(once, lines({ cwd: 'C:\\Users\\[USER_1]\\repo', text: 'ls /c/Users/[USER_1]/repo' }, { cwd: '/home/[USER_2]', escaped: '"C:\\\\Users\\\\[USER_1]"' }));
   assert.equal(clean(once), once);
+});
+
+test('reads UTF-8 and UTF-16 files, and refuses files that are not text', () => {
+  const utf16 = (text) => Uint8Array.from([0xff, 0xfe, ...Buffer.from(text, 'utf16le')]);
+  assert.equal(decodeText(new TextEncoder().encode('naïve ✓')), 'naïve ✓');
+  assert.equal(decodeText(utf16('{"a":"✓"}')), '{"a":"✓"}');
+  assert.equal(decodeText(Uint8Array.from([0x50, 0x4b, 3, 4, 0, 0])), undefined);
+  assert.equal(decodeText(new Uint8Array()), '');
 });

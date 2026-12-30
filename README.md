@@ -2,7 +2,7 @@
 
 Local-first tools for AI developers: catch tool definition changes that break your app, and strip secrets from debugging data before you share it. No uploads, no account.
 
-Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on any JSON.
+Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on JSON, and on the website also on AI session files (JSON Lines) and plain text logs.
 
 ![A pull request check log showing that the echo tool was removed, a breaking change](docs/images/breaking-change-log.png)
 
@@ -53,6 +53,7 @@ A failed check does not block merging by itself. To block it, add `contract-diff
 | --- | --- |
 | Website: schema diff and redactor | [`apps/schema-diff`](./apps/schema-diff) |
 | Website: payload inspector | [`apps/mcp-inspector`](./apps/mcp-inspector) |
+| Website: redactor for logs and session files | [`apps/redactor`](./apps/redactor) |
 | Command line | [`packages/cli`](./packages/cli) |
 | GitHub Actions PR check | [`mcp-contract-gate.yml`](./.github/workflows/mcp-contract-gate.yml) |
 
@@ -74,7 +75,7 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`. The tools are at `/schema-diff/` and `/mcp-inspector/`.
+Open `http://localhost:5173`. The tools are at `/schema-diff/`, `/mcp-inspector/` and `/redact/`.
 
 ```bash
 npm test

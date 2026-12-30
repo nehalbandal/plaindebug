@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 
 // Every page must load without errors, and without calling any other server.
@@ -21,7 +22,7 @@ test.beforeEach(({ page, baseURL }) => {
 
 test.afterEach(() => expect(problems).toEqual([]));
 
-test('landing page links to both tools', async ({ page }) => {
+test('landing page links to every tool', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('PlainDebug');
   await page.getByRole('link', { name: /Compare schemas/ }).click();
@@ -29,6 +30,9 @@ test('landing page links to both tools', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('link', { name: /Inspect payload/ }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('MCP Payload Inspector');
+  await page.goto('/');
+  await page.getByRole('link', { name: /Clean a file/ }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Redactor');
 });
 
 test('schema diff finds breaking changes in the sample', async ({ page }) => {
@@ -118,13 +122,78 @@ test('payload inspector shows findings for each example', async ({ page }) => {
   const results = page.getByRole('region', { name: 'Inspection results' });
   await expect(results.getByText('runtime.unpaginated-array')).toBeVisible();
   await page.getByRole('button', { name: 'Preview redacted' }).click();
-  await expect(page.getByRole('region', { name: 'Local redactor' }).locator('pre')).toContainText('[REDACTED]');
+  await expect(page.getByRole('region', { name: 'Local redactor' }).locator('pre')).toContainText('[EMAIL_1]');
 
   await page.getByRole('button', { name: 'Find broken JSON' }).click();
   await expect(page.getByText('Embedded JSON warning')).toBeVisible();
 
   await page.getByRole('button', { name: 'Review tool definitions' }).click();
   await expect(results.getByText('schema.duplicate-description')).toBeVisible();
+});
+
+test('payload inspector points to the redactor for a log', async ({ page }) => {
+  await page.goto('/mcp-inspector/');
+  const editor = page.getByLabel('Paste MCP tool definitions');
+  await editor.fill('{"a":1}\n{"b":2}');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.getByRole('link', { name: 'Redactor' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Redactor');
+
+  await page.goBack();
+  await editor.fill('{"a":1,}');
+  await expect(page.getByRole('alert')).toContainText('Remove trailing commas');
+  await expect(page.getByRole('link', { name: 'Redactor' })).toHaveCount(0);
+});
+
+test('redactor cleans the examples and follows the personal data switch', async ({ page }) => {
+  await page.goto('/redact/');
+  const cleaned = page.getByLabel('Cleaned text');
+  await expect(cleaned).toContainText('Why can [EMAIL_2] not log in?');
+  await page.getByRole('button', { name: 'Server log' }).click();
+  await expect(cleaned).toContainText('/home/[USER_1]/support-bot');
+  await page.getByRole('checkbox').uncheck();
+  await expect(cleaned).toContainText('user=sam.okafor@example.com');
+  await expect(cleaned).toContainText('refused key [API_KEY_1]');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(cleaned).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Copy' })).toBeDisabled();
+});
+
+test('redactor opens a large file and saves the cleaned copy', async ({ page }) => {
+  await page.goto('/redact/');
+  const open = (name, buffer) => page.getByLabel('File to open').setInputFiles({ name, mimeType: 'text/plain', buffer });
+  await open('photo.png', Buffer.from([1, 0, 2]));
+  await expect(page.getByRole('alert')).toHaveText('photo.png is not a text file.');
+
+  const line = `${JSON.stringify({ email: 'maya@example.com', note: 'x'.repeat(200) })}\n`;
+  await open('session.jsonl', Buffer.from(line.repeat(5000)));
+  await expect(page.getByText('session.jsonl is 1.2 MB, too large to show')).toBeVisible();
+  await expect(page.getByText('5,000 lines, read as JSON Lines.')).toBeVisible();
+  const saved = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download' }).click();
+  const download = await saved;
+  expect(download.suggestedFilename()).toBe('session.cleaned.jsonl');
+  expect(readFileSync(await download.path(), 'utf8')).toBe(line.replace('maya@example.com', '[EMAIL_1]').repeat(5000));
+});
+
+test('redactor accepts a file dropped anywhere on the page', async ({ page }) => {
+  await page.goto('/redact/');
+  const files = await page.evaluateHandle(() => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File(['login maya@example.com ok'], 'server.log'));
+    return transfer;
+  });
+  const original = page.getByRole('region', { name: 'Original' });
+  const title = page.getByRole('heading', { level: 1 });
+  await title.dispatchEvent('dragover', { dataTransfer: files });
+  await expect(original).toHaveClass(/panel-drop/);
+  await page.locator('html').dispatchEvent('dragleave', { dataTransfer: files });
+  await expect(original).not.toHaveClass(/panel-drop/);
+
+  await title.dispatchEvent('dragover', { dataTransfer: files });
+  await title.dispatchEvent('drop', { dataTransfer: files });
+  await expect(page.getByLabel('Cleaned text')).toHaveText('login [EMAIL_1] ok');
+  await expect(original).not.toHaveClass(/panel-drop/);
 });
 
 for (const name of ['contract-diffs', 'payload-redaction', 'schema-inspection']) {

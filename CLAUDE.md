@@ -29,6 +29,7 @@ Nehal is the solo maintainer and is new to Claude Code. Explain what a change do
 | `apps/web` | Landing page at `/`; static articles in `public/learn/`. |
 | `apps/schema-diff` | Served at `/schema-diff/`. |
 | `apps/mcp-inspector` | Payload inspector, served at `/mcp-inspector/`. Analyzes in a Web Worker. |
+| `apps/redactor` | Cleans logs, AI session files and JSON before sharing, served at `/redact/`. |
 | `scripts/` | `dev.mjs` runs all apps; `assemble-worker-assets.mjs` merges their builds into `dist/`. |
 | `e2e/` | Smoke tests that open each page in a browser. |
 | `.github/workflows/provider-docs.yml` | Weekly check that provider docs still match our warning rules. |
@@ -53,7 +54,7 @@ Node is pinned in `.nvmrc`. CI (`.github/workflows/ci.yml`) runs lint, typecheck
 
 ## Browser testing
 
-Use the `playwright-cli` skill. Nehal often has `npm run dev` running already: check ports 5173-5175 before starting a server, and leave their server running. Run `playwright-cli` from the scratchpad folder so its output stays out of the repo.
+Use the `playwright-cli` skill. Nehal often has `npm run dev` running already: check ports 5173-5176 before starting a server, and leave their server running. Run `playwright-cli` from the scratchpad folder so its output stays out of the repo.
 
 ## Rules
 

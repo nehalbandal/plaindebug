@@ -19,7 +19,7 @@
             <span aria-current="page">Payload Redaction</span>
           </span>
         </nav>
-        <a class="learn-tool-link" href="/mcp-inspector/">Open Inspector</a>
+        <a class="learn-tool-link" href="/redact/">Open Redactor</a>
       </header>
       <article class="learn-content article">
         <h1>That error log you're about to paste may hold your keys</h1>
@@ -39,11 +39,11 @@
             <div class="window">
               <p class="window-title">After redaction</p>
               <pre><code>"customer": "<mark class="missed">Priya Sharma</mark>",
-"email": "<mark class="now">[REDACTED]</mark>",
+"email": "<mark class="now">[EMAIL_1]</mark>",
 "note": "<mark class="missed">Ships to 14 Lake Road</mark>",
-"Authorization": "<mark class="now">[REDACTED]</mark>",
-"Cookie": "<mark class="now">[REDACTED]</mark>",
-"error": "rejected key <mark class="now">[REDACTED]</mark>"</code></pre>
+"Authorization": "<mark class="now">[SECRET_1]</mark>",
+"Cookie": "<mark class="now">[COOKIE_1]</mark>",
+"error": "rejected key <mark class="now">[API_KEY_1]</mark>"</code></pre>
             </div>
           </div>
           <figcaption>Green was removed. Yellow got through, and you have to remove it yourself.</figcaption>
@@ -66,7 +66,7 @@
             <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code>, <code>api_key</code>, <code>private_key</code> or <code>passphrase</code>, or ending in <code>_PASS</code></td><td>Other key names, such as <code>credential</code> or <code>session_id</code></td></tr>
             <tr><td>Cookies, passwords in URLs, and lines such as <code>DB_PASS=…</code> inside a string</td><td>Secrets in a sentence, such as "the password is …"</td></tr>
             <tr><td>Bearer tokens, JWTs, AWS access key IDs, Google API keys (<code>AIza…</code>), and current key formats from OpenAI, Anthropic, GitHub, GitLab, Slack, Stripe, Cloudflare, npm, Hugging Face, Groq, Pinecone, Perplexity and Telegram</td><td>Other providers' keys, and keys with no fixed prefix, such as AWS secret keys and older Cloudflare tokens</td></tr>
-            <tr><td>Email addresses, IP (v4) addresses, UUIDs, phone numbers, US social security numbers</td><td>Names, street addresses, account numbers, private business text</td></tr>
+            <tr><td>Email addresses, IP (v4) addresses, UUIDs, phone numbers, US social security numbers, and the user name in folder paths such as <code>/home/maya</code></td><td>Names anywhere else, street addresses, account numbers, private business text</td></tr>
           </tbody>
         </table>
 
@@ -78,19 +78,19 @@
           </li>
           <li>
             <p><strong>Redact it</strong></p>
-            <p>Paste the JSON into the <a href="/mcp-inspector/">inspector</a> and choose <strong>Copy redacted</strong>. It runs in your browser and nothing is uploaded.</p>
+            <p>Paste the text into the <a href="/redact/">Redactor</a>, or open the file there, and choose <strong>Copy</strong> or <strong>Download</strong>. It runs in your browser and nothing is uploaded.</p>
           </li>
           <li>
             <p><strong>Read it once more</strong></p>
             <p>Look for names, addresses, session IDs and anything only your team should know. Replace them with made-up values that keep the same shape, so the bug still reproduces.</p>
           </li>
         </ol>
-        <p>The redactor needs a single JSON document. It can't read plain text logs or JSON Lines.</p>
+        <p>It reads JSON, AI session files (JSON Lines) and plain text logs. The same value always gets the same label, such as <code>[EMAIL_1]</code>, so others can still follow who did what. In plain text it may miss a secret whose name is on another line.</p>
 
         <h2>If a secret already got out</h2>
         <p>Deleting the message isn't enough, because someone or something may have copied it. Revoke the key, issue a new one, and check its usage for calls you don't recognise.</p>
 
-        <a class="learn-action" href="/mcp-inspector/">Redact JSON locally</a>
+        <a class="learn-action" href="/redact/">Clean a log or JSON locally</a>
       </article>
     </main>
   </body>

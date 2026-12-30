@@ -26,7 +26,7 @@ function requiredPages(root) {
   const learn = readdirSync(resolve(root, 'apps/web/public/learn'), { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => `learn/${entry.name}/index.html`);
-  return ['index.html', 'schema-diff/index.html', 'mcp-inspector/index.html', ...learn];
+  return ['index.html', 'schema-diff/index.html', 'mcp-inspector/index.html', 'redact/index.html', ...learn];
 }
 
 // Local scripts and stylesheets or icons that a page loads, relative to the publish folder.

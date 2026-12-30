@@ -33,18 +33,7 @@ Small follow-ups:
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.3.0:
-
-- Every change says why it matters: a new "Why it matters" column in the Markdown report, and a `why` field in the JSON report. A script that reads the Markdown table by column needs a look.
-- Fixed: a breaking change to an input named `description` was reported as "Description changed" and passed the check. **It now fails the check.**
-- Fixed: any edit to an input named `type` was reported as breaking.
-- An input or output schema that does not say `type: "object"` at its top level is now breaking, because apps refuse the whole list. For outputs this applies only up to MCP 2025-11-25: `--mcp-version 2026-07-28` turns it off. **Checks that passed can now fail.**
-- When the PR check template moves to 0.4, add an `MCP_VERSION` setting to it that is passed as `--mcp-version`. The option does not exist in 0.3, so it cannot be added earlier.
-- A tool list that is only one page (`nextCursor`) gets a warning in the report, and `incompleteLists` in the JSON report.
-- A new command, `plaindebug-diff redact <file>`, cleans a log, AI session file or JSON before it is shared. After the release, mention it on the payload redaction learn page and in `llms.txt`: the website goes live before the command exists on npm.
-- Core also exports `explainChange`, `compareText`, `findIncompleteLists`, `cleanText` and `decodeText`.
-- The user name in folder paths (`C:\\Users\\maya`, `/home/maya`) is now hidden with other personal data.
-- Fixed: a path used as a name, such as `C:\\repos\\token-app\\a.md`, no longer hides its whole value.
+Since 0.4.0: nothing yet.
 
 ## Split on the next big edit
 

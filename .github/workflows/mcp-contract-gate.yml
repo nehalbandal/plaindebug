@@ -29,6 +29,9 @@ jobs:
     env:
       # The saved tools/list result in your repository.
       SNAPSHOT: mcp/tools.json
+      # The oldest MCP version that apps using your tools support: 2025-11-25, which
+      # also covers older ones, or 2026-07-28, which allows more kinds of output schema.
+      MCP_VERSION: '2025-11-25'
       # The command that starts your MCP server, for example: node server.js
       SERVER: ''
     steps:
@@ -64,7 +67,7 @@ jobs:
 
           status=0
           git show "origin/${BASE_REF}:${SNAPSHOT}" |
-            npx --yes @plaindebug/cli@0.3 --out mcp-contract-diff.md - "$SNAPSHOT" || status=$?
+            npx --yes @plaindebug/cli@0.4 --mcp-version "$MCP_VERSION" --out mcp-contract-diff.md - "$SNAPSHOT" || status=$?
 
           # Show the report in this log, so a failed check explains itself.
           if [[ -f mcp-contract-diff.md ]]; then
@@ -91,7 +94,7 @@ jobs:
           npx --yes @modelcontextprotocol/inspector@2 --cli $SERVER --method tools/list > "$current"
 
           # Compares the meaning, so formatting and the order of tools do not matter.
-          npx --yes @plaindebug/cli@0.3 --fail-on none --format json --out "$report" "$SNAPSHOT" "$current"
+          npx --yes @plaindebug/cli@0.4 --fail-on none --format json --out "$report" "$SNAPSHOT" "$current"
           node -e '
             const { changes } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
             for (const { title, path } of changes) console.log(`- ${title} (${path})`);

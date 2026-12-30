@@ -217,6 +217,24 @@ test('provider warnings appear in both formats and never fail the check', (t) =>
   assert.deepEqual(JSON.parse(unchanged.stdout).providerWarnings, []);
 });
 
+test('reports hidden characters without failing or repeating the text', (t) => {
+  const tool = (description, password) => ({
+    name: 'search', description, inputSchema: { type: 'object', default: { password } },
+  });
+  const { baselinePath, candidatePath } = createFixtures(
+    t, response([tool('Search.', 'x')]), response([tool('Search.\u{E0068}\u{E0069}', 'hunter2\u200B')]),
+  );
+  const markdown = runCli([baselinePath, candidatePath]);
+  assert.equal(markdown.status, 0);
+  assert.match(markdown.stdout, /search\.description` \(new\) \| Tag character ×2/);
+
+  const json = runCli(['--format', 'json', baselinePath, candidatePath]);
+  assert.equal(json.status, 0);
+  const { hiddenCharacters } = JSON.parse(json.stdout);
+  assert.deepEqual(hiddenCharacters.map(({ message, isNew }) => [message, isNew]), [['hi', true], [undefined, true]]);
+  for (const text of [markdown.stdout, JSON.stringify(hiddenCharacters)]) assert.ok(!text.includes('hunter2'));
+});
+
 test('rejects unknown option values and an unwritable output path', (t) => {
   const { baselinePath, candidatePath } = createFixtures(t, response([]), response([]));
 

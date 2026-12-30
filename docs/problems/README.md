@@ -6,8 +6,9 @@ One page per problem, in plain language: what goes wrong, who it hurts, what we 
 | --- | --- |
 | [Breaking changes](breaking-changes.md) | A small edit to a tool breaks the apps that use it, and nobody notices until later |
 | [Provider refusals](provider-refusals.md) | A tool follows the official standard, but the AI company refuses it anyway |
+| [Hidden characters](hidden-characters.md) | A tool's description contains text that people can't see but an AI can read |
 | [Unsafe sharing](unsafe-sharing.md) | Debugging data pasted into a chat or an issue contains passwords or private details |
 
-The first two are both ways of catching changes that break an AI system. [PROBLEM_STATEMENT.md](../PROBLEM_STATEMENT.md) sets the scope.
+The first three are all ways of catching changes that break an AI system. [PROBLEM_STATEMENT.md](../PROBLEM_STATEMENT.md) sets the scope.
 
 **Adding a page:** when we build something for a new problem, copy the headings from an existing page. Say what the evidence is and how strong it is.

@@ -41,6 +41,20 @@ export interface ProviderWarning {
   findings: ProviderFinding[];
 }
 
+export interface HiddenCharacters {
+  /** Where the text is. Hidden characters in the path itself are written as codes. */
+  path: string;
+  characters: { kind: string; count: number }[];
+  /** Each different character found, such as U+200B. */
+  codes: string[];
+  /** What the characters spell, when they are tag characters. */
+  message?: string;
+  /** The whole text, with hidden characters written as codes. */
+  text: string;
+  /** Set only when a baseline was given. */
+  isNew?: boolean;
+}
+
 export type RedactionCategory =
   | 'Sensitive field'
   | 'Bearer token'

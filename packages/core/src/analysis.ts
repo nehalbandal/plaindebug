@@ -9,7 +9,7 @@ const stableString = (value: JsonValue | undefined) => JSON.stringify(value);
 
 // MCP and Anthropic tools have `name`, OpenAI tools nest it in `function`, and
 // built-in tools such as { type: 'web_search' } only have a type.
-function toolName(tool: JsonValue): string | undefined {
+export function toolName(tool: JsonValue): string | undefined {
   if (!isRecord(tool)) return undefined;
   const source = isRecord(tool.function) ? tool.function : tool;
   if (typeof source.name === 'string') return source.name;
@@ -19,7 +19,7 @@ function toolName(tool: JsonValue): string | undefined {
 const toolKeys = ['function', 'inputSchema', 'input_schema', 'outputSchema', 'parameters'];
 const inputSchemaKeys = ['inputSchema', 'input_schema', 'parameters'];
 
-function isToolArray(path: string[], oldValue: JsonValue[], newValue: JsonValue[]) {
+export function isToolArray(path: string[], oldValue: JsonValue[], newValue: JsonValue[]) {
   const all = [...oldValue, ...newValue];
   const isToolList = path[path.length - 1] === 'tools'
     // A bare array counts only if something in it looks like a tool.

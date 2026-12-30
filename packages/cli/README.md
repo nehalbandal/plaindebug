@@ -32,6 +32,20 @@ npx plaindebug-diff --out reports/contract-diff.md baseline.json candidate.json
 
 Changes are listed with the breaking ones first. Each has one sentence on why it matters, in the "Why it matters" column or, with `--format json`, in the `why` field. To see which words of a description changed, paste both files into [Schema Diff](https://plaindebug.com/schema-diff/).
 
+## Schemas that get the whole list refused
+
+MCP apps can refuse every tool when one `inputSchema` or `outputSchema` does not say `type: "object"` at its top level. A change that introduces this is breaking. MCP 2026-07-28 allows it for outputs. If all apps that use your tools support that version, say so:
+
+```sh
+npx plaindebug-diff --mcp-version 2026-07-28 baseline.json candidate.json
+```
+
+The default, `2025-11-25`, also covers older versions. Some servers adapt their list for older apps, so save it the way those apps see it. MCP Inspector does that by default.
+
+## Incomplete tool lists
+
+An MCP server can send its tools in pages. If a file has a `nextCursor`, it holds only one page, and the report says so above the changes (`incompleteLists` with `--format json`). Save every page into one list and compare again. This never changes the exit code.
+
 ## Hidden characters
 
 Text in a tool list can contain characters that people can't see but an AI can read. The report says where they are in the candidate file and marks new ones. Ordinary emoji and languages that need such characters are not flagged. This never changes the exit code. [Read more](https://github.com/nehalbandal/plaindebug/blob/master/docs/problems/hidden-characters.md).

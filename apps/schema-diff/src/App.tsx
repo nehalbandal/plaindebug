@@ -4,12 +4,14 @@ import {
   checkProviders,
   diffJson,
   explainChange,
+  findIncompleteLists,
   formatMarkdownSummary,
   redactJson,
   revealHidden,
   type ChangeCategory,
   type DiffChange,
   type JsonValue,
+  type McpVersion,
 } from '@plaindebug/core';
 import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
@@ -58,6 +60,7 @@ export default function App() {
   const [baselineText, setBaselineText] = useState(pretty(baselineSample));
   const [candidateText, setCandidateText] = useState(pretty(candidateSample));
   const [filter, setFilter] = useState<Filter>('all');
+  const [mcpVersion, setMcpVersion] = useState<McpVersion>('2025-11-25');
   const [includePii, setIncludePii] = useState(true);
   const [copyMessage, setCopyMessage] = useState('');
   const [automationOpen, setAutomationOpen] = useState(false);
@@ -89,7 +92,7 @@ export default function App() {
   const baseline = useMemo(() => parseInput(baselineText), [baselineText]);
   const candidate = useMemo(() => parseInput(candidateText), [candidateText]);
   const changes = (baseline.value !== undefined && candidate.value !== undefined
-    ? diffJson(baseline.value, candidate.value)
+    ? diffJson(baseline.value, candidate.value, { mcpVersion })
     : []).sort((left, right) => {
       const priority: Record<ChangeCategory, number> = {
         breaking: 0,
@@ -107,6 +110,13 @@ export default function App() {
     () => candidate.value === undefined ? [] : checkProviders(candidate.value, baseline.value),
     [baseline, candidate],
   );
+  // Asked only when the answer matters, and still shown after the answer removes the change.
+  const versionMatters = useMemo(
+    () => baseline.value !== undefined && candidate.value !== undefined
+      && diffJson(baseline.value, candidate.value).some(({ title }) => title.startsWith('Output schema without type')),
+    [baseline, candidate],
+  );
+  const incompleteLists = findIncompleteLists(baseline.value, candidate.value);
   const visibleChanges = filter === 'all'
     ? changes
     : changes.filter((change) => change.category === filter);
@@ -397,6 +407,8 @@ export default function App() {
                 includePii,
                 hiddenCharacters,
                 providerWarnings,
+                incompleteLists,
+                mcpVersion: versionMatters ? mcpVersion : undefined,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
             }}
@@ -405,6 +417,17 @@ export default function App() {
           </button>
         </div>
       </section>
+      {incompleteLists.length > 0 && (
+        <p className="incomplete-note" role="status">
+          <strong>
+            {incompleteLists.length === 2
+              ? 'Both tool lists are incomplete.'
+              : `The ${incompleteLists[0] === 'baseline' ? 'old' : 'new'} tool list is incomplete.`}
+          </strong>{' '}
+          <code>nextCursor</code> means that the server has more tools on another page, so changes can be
+          missing or wrong here. Paste every page as one list to compare them all.
+        </p>
+      )}
       {copyMessage && <p className="copy-message" role="status">{copyMessage}</p>}
 
       <section className="redactor-bar" aria-label="Local redaction">
@@ -443,6 +466,15 @@ export default function App() {
             <p className="eyebrow">SEMANTIC ANALYSIS</p>
             <h2>Changes <span className="change-total">{changes.length}</span></h2>
           </div>
+          {versionMatters && (
+            <label className="version-choice">
+              Oldest MCP version your users' apps support
+              <select value={mcpVersion} onChange={(event) => setMcpVersion(event.target.value as McpVersion)}>
+                <option value="2025-11-25">2025-11-25 or older</option>
+                <option value="2026-07-28">2026-07-28 or newer</option>
+              </select>
+            </label>
+          )}
         </div>
         <nav className="filter-pills" aria-label="Filter changes">
           {filters.map((item) => (

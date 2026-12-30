@@ -6,6 +6,8 @@ A client-only JSON-RPC / MCP tool-schema comparison utility. Paste an older payl
 
 - Compare single JSON Schema objects, MCP `tools/list` arrays, JSON-RPC envelopes, and arbitrary JSON payloads.
 - Classify changes that can break callers as breaking: removed tools or properties, newly required inputs without a default, added or tightened limits, removed `anyOf`/`oneOf` options, removed input schemas, narrowed input types, restricted or removed input values, and inputs closed to extra properties. `outputSchema` is judged from the reader's side: a field no longer guaranteed, a wider type or a removed output schema is breaking, while new enum values are not. Tools are matched by name, including OpenAI-style `function.name`. The full rules are in [`docs/DIFF_RULES.md`](../../docs/DIFF_RULES.md).
+- Report an `inputSchema` or `outputSchema` without `type: "object"` at its top level as breaking, because apps then refuse the whole tool list. MCP 2026-07-28 allows it for outputs, so a dropdown then asks for the oldest MCP version your users' apps support.
+- Say when a pasted list is only one page (`nextCursor`), so the comparison may be incomplete.
 - Warn when Anthropic or OpenAI is likely to refuse a tool in the new list, even though it is valid MCP. The warnings also appear in the copied summary. [Why this happens](../../docs/problems/provider-refusals.md).
 - Show characters in the new list that people can't see but an AI can read, and any message they spell. [Why this matters](../../docs/problems/hidden-characters.md).
 - Say in one sentence why each change matters.

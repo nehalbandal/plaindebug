@@ -57,6 +57,7 @@ A new rule must be decided for both directions.
 | `anyOf` / `oneOf` removed in that same case | additive | breaking |
 | `inputSchema`, `input_schema` or `parameters` removed from a tool | breaking | n/a |
 | `outputSchema` removed | n/a | breaking |
+| `inputSchema` or `outputSchema` of a tool no longer says `type: "object"` at its top level, or a new one does not | breaking | breaking, unless the MCP version is set to 2026-07-28 |
 
 Limits are `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`, `multipleOf`, `uniqueItems` and `format`.
 
@@ -96,6 +97,10 @@ The parts of `allOf` are joined into one schema before comparing: properties and
 - **New output `enum` values do not block** (decided 2026-12-28). A reader may or may not break, and "Stop" is reserved for breakage we are sure of. Removing the whole output `enum` follows the same reasoning.
 - **A new output field blocks when the old schema allowed no extras** (decided 2026-12-29). Clients check results against the copy of the schema they already hold, so they reject the new field, even if the new version allows extras. Seen in [getsentry/toolkit#2293](https://github.com/getsentry/toolkit/issues/2293) and [azakhary/humanoit#95](https://github.com/azakhary/humanoit/issues/95). A schema with `patternProperties` does not block, because the name may already have been allowed.
 - **A required input with a `default` does not block**, as the problem statement says.
+- **A schema without `type: "object"` at its top level blocks** (decided 2026-12-30). On that date we ran the official TypeScript SDKs (`@modelcontextprotocol/sdk` 1.32.3, `@modelcontextprotocol/client` 2.6.0). They refuse the whole tool list, good tools included: for an input in every MCP version, and for an output over MCP 2025-11-25. Also seen in [jholze/omnigent#277](https://github.com/jholze/omnigent/issues/277). It is checked on the files as written (`toolList.ts`), because a type behind a `$ref` or `anyOf` is refused too. A schema that was already refused before is not a change.
+- **The user says which MCP version matters; we do not guess it** (decided 2026-12-30). MCP 2026-07-28 allows any output schema, so the verdict depends on the oldest version that the users' apps support, and a file cannot show that. The setting is `--mcp-version` in the CLI and a dropdown on the website, shown only when it matters. The default is 2025-11-25, because a wrong block is visible and easy to fix, while a wrong pass breaks apps silently.
+- **`resultType`, `ttlMs` or `cacheScope` beside `tools` only add a hint.** They show that the list was saved over 2026-07-28. The official server SDK (2.6.0) wraps such an output in an object for older apps, so the hint says to save the list again over 2025-11-25. They cannot decide the verdict, because MCP Inspector 2.21.0 leaves them out.
+- **An incomplete list only warns** (decided 2026-12-30). A `nextCursor` means that more tools are on another page, so the comparison may be wrong, but nothing is known to be broken. `null` and an empty text are ignored, because some servers send them on the last page.
 - **Loosening an output limit does not block**, for the same reason as output `enum` values.
 - **Adding `type: "object"`** to a tool's input schema or next to `properties` is not a restriction.
 - **Nothing under `default`, `examples`, `example`, `const`, `_meta` or `annotations`** is read as a schema rule. The tool hints above are the exception.

@@ -8,7 +8,9 @@ import {
   checkProviders,
   diffJson,
   explainChange,
+  findIncompleteLists,
   formatMarkdownSummary,
+  mcpVersions,
   redactChange,
   redactJson,
   type JsonValue,
@@ -22,6 +24,8 @@ or OpenAI is likely to refuse a candidate tool. Warnings never change the exit c
 Options:
   --fail-on <breaking|none>  Exit 1 for breaking changes (default: breaking)
   --format <markdown|json>   Output format (default: markdown)
+  --mcp-version <version>    Oldest MCP version that apps using the tools support:
+                             2025-11-25, also for older ones (default), or 2026-07-28
   --out <path>               Write output to a file, creating parent directories
   -h, --help                 Show this help
 
@@ -32,6 +36,7 @@ type ParsedCommandLine = {
   values: {
     'fail-on'?: string;
     format?: string;
+    'mcp-version'?: string;
     out?: string;
     help?: boolean;
   };
@@ -76,6 +81,7 @@ function parseCommandLine(args: string[]): CommandLineResult {
         options: {
           'fail-on': { type: 'string' },
           format: { type: 'string' },
+          'mcp-version': { type: 'string' },
           out: { type: 'string' },
           help: { type: 'boolean', short: 'h' },
         },
@@ -113,6 +119,11 @@ function run(args: string[]): number {
   if (format !== 'markdown' && format !== 'json') {
     return fail(`Invalid --format value '${format}'. Expected 'markdown' or 'json'.`);
   }
+  const requestedVersion = values['mcp-version'] ?? mcpVersions[0];
+  const mcpVersion = mcpVersions.find((version) => version === requestedVersion);
+  if (!mcpVersion) {
+    return fail(`Invalid --mcp-version value '${requestedVersion}'. Expected '2025-11-25' (also for older versions) or '2026-07-28'.`);
+  }
   if (values.out === '') {
     return fail('--out requires a non-empty path.');
   }
@@ -127,7 +138,7 @@ function run(args: string[]): number {
   const candidate = parseJson(candidateInput.text, 'candidate');
   if ('error' in candidate) return fail(candidate.error);
 
-  const changes = diffJson(baseline.value, candidate.value);
+  const changes = diffJson(baseline.value, candidate.value, { mcpVersion });
   const counts = changes.reduce(
     (result, change) => {
       result[change.category] += 1;
@@ -137,6 +148,7 @@ function run(args: string[]): number {
   );
   const hiddenCharacters = checkHiddenCharacters(candidate.value, baseline.value);
   const providerWarnings = checkProviders(candidate.value, baseline.value);
+  const incompleteLists = findIncompleteLists(baseline.value, candidate.value);
   const redactionCount = redactJson(baseline.value).count + redactJson(candidate.value).count;
 
   let output: string;
@@ -145,6 +157,8 @@ function run(args: string[]): number {
       redactionCount,
       hiddenCharacters,
       providerWarnings,
+      incompleteLists,
+      mcpVersion,
     });
   } else {
     const report = redactJson({
@@ -154,6 +168,8 @@ function run(args: string[]): number {
         metadataChanges: counts.metadata,
         redactionCount,
       },
+      mcpVersion,
+      incompleteLists,
       changes: changes.map(redactChange).map((change) => ({
         id: change.id,
         category: change.category,

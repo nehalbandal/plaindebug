@@ -17,6 +17,28 @@ export interface DiffChange {
   after?: JsonValue;
 }
 
+export type ProviderRule = 'root-union' | 'tool-name' | 'too-many-tools' | 'duplicate-name' | 'property-key';
+
+export interface ProviderFinding {
+  /** Missing when the problem is the whole list. */
+  tool?: string;
+  detail?: string;
+  /** Set only when a baseline was given. */
+  isNew?: boolean;
+}
+
+export interface ProviderWarning {
+  rule: ProviderRule;
+  /** Providers likely to refuse the tools. */
+  providers: string[];
+  problem: string;
+  fix: string;
+  sources: string[];
+  /** The date the sources were last read. */
+  checked: string;
+  findings: ProviderFinding[];
+}
+
 export type RedactionCategory =
   | 'Sensitive field'
   | 'Bearer token'

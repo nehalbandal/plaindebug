@@ -13,7 +13,32 @@ Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATE
 
 ## Open work
 
-Nothing is queued. Nehal decides what comes next.
+Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-sharing problems. Nehal decides what gets built. The problems are well evidenced; demand for small tools that solve them is not, so each item starts small and has a reason to stop.
+
+| Order | Item | First version | Stop if |
+| --- | --- | --- | --- |
+| 1 | **Provider compatibility check**: warn when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)) | Built for the CLI and PR report on 2026-12-30, as warnings only. Next: show it on the website | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
+| 2 | **Hidden characters and clearer description changes** in the diff | Flag invisible Unicode in new or changed text, show description edits, add one line on why each change matters | Normal text such as emoji or right-to-left languages triggers it |
+| 3 | **Clean session files and logs for sharing** | JSON Lines and plain text in the browser, and a CLI `redact` command. The same value always gets the same label (`[EMAIL_1]`), with a report of what was removed | Nobody outside the project reports a missed or over-hidden value within three months |
+| 4 | **Response-schema diff** for structured outputs | Recognise OpenAI's `response_format`, and add a "this is a response schema" switch. Today a plain response schema is judged as an input, so its verdicts are backwards | Nobody mentions it within three months |
+| 5 | **Test saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
+
+Item 1 ships without calling the real APIs. Before any of its rules may block a PR, confirm that rule against the provider, which needs an API key.
+
+Small follow-ups:
+
+- Warn when a saved tool list contains `nextCursor`, because the list is then incomplete.
+- Count repeated identical tool calls in a session file, once item 3 can read them.
+
+### Waiting for an npm release
+
+Merging to `master` deploys the website, but the CLI changes only when a new version is published. Not in 0.2.0:
+
+- more vendor keys redacted, and fewer harmless values hidden
+- new fields in closed output schemas now block
+- provider warnings in the report
+
+Release notes should say that some projects will see new failures. They should also tell users to copy the PR check workflow again, because it now fails when the snapshot is missing.
 
 ## Split on the next big edit
 
@@ -31,9 +56,23 @@ From the code audit on 2026-12-29. Not worth a change on its own: split when a l
 
 From `PROBLEM_STATEMENT.md`: prompt-cache linting and token-cost tools, proxying live traffic, accounts or stored data, LLM judges, billing.
 
+Considered and rejected on 2026-12-29. Reopen one only with new evidence.
+
+| Idea | Why not |
+| --- | --- |
+| Token and context waste analyzer | A listed non-goal, and close to the planner removed below. Exact counts for current Claude models need an API call |
+| Agent config debugger (`AGENTS.md`, `CLAUDE.md`, `.mcp.json`) | [agnix](https://github.com/agent-sh/agnix) already covers linting. Finding conflicting rules needs judgement. Secrets in these files belong to the redactor |
+| Trace and loop inspector as a headline feature | Repeated calls are often normal polling or retries, and "skipped verification" needs judgement |
+| RAG index, chunk or retrieval diff | The problems are real, but there is no common export format and nobody was found asking for it |
+| Comparing agent runs, output quality checks, tool poisoning detection | Runs vary naturally, or a verdict needs an LLM judge |
+| Fetching tools from a live server in the website | MCP Inspector does it, and it would blur the privacy promise |
+
 - The context budget planner was removed on 2026-12-28 because it added no real value.
 
 ## Questions to decide
 
+- **Retired model check:** flag model IDs that a provider has shut down? Good evidence, but the provider changed rather than the code, and the table needs constant updating.
+- **Agent config changes in PRs:** is a removed deny rule or a new hook a "breaking change", or a security check outside our scope?
+- **Saved results:** should one saved tool result be checked against its own `outputSchema`?
 - Which RAG, agent or testing problem have you seen yourself, and can it be checked without uploads or an LLM judge?
 - Should `metadata` hold changes the engine does not understand, or should those be flagged for review?

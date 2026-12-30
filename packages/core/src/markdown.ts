@@ -1,9 +1,10 @@
 import { redactText } from './redaction.ts';
-import type { ChangeCategory, DiffChange } from './types.ts';
+import type { ChangeCategory, DiffChange, ProviderWarning } from './types.ts';
 
 export interface MarkdownSummaryOptions {
   redactionCount: number;
   includePii?: boolean;
+  providerWarnings?: readonly ProviderWarning[];
 }
 
 const categoryLabel: Record<ChangeCategory, string> = {
@@ -35,6 +36,34 @@ function codeCell(text: string): string {
   return `${fence}${pad}${text.replace(/\|/g, '\\|')}${pad}${fence}`;
 }
 
+const maxFindingsShown = 5;
+
+function providerSection(warnings: readonly ProviderWarning[], includePii: boolean): string[] {
+  if (!warnings.length) return [];
+  const rows = warnings.map(({ providers, problem, fix, sources, findings }) => {
+    const shown = findings.slice(0, maxFindingsShown).map(({ tool, detail, isNew }) => {
+      const name = tool === undefined ? '' : codeCell(cellText(tool, includePii));
+      const extra = detail === undefined ? '' : plainCell(cellText(detail, includePii));
+      const text = name && extra ? `${name} (${extra})` : name || extra;
+      return isNew ? `${text} (new)` : text;
+    });
+    const hidden = findings.length - shown.length;
+    const where = shown.join(', ') + (hidden > 0 ? ` and ${hidden} more` : '');
+    const evidence = sources.map((source, index) => `[${index + 1}](${source})`).join(', ');
+    return `| ${providers.join(', ')} | ${plainCell(problem)} (evidence: ${evidence}) | ${plainCell(fix)} | ${where} |`;
+  });
+  return [
+    '### Provider warnings',
+    '',
+    'One refused tool can make a provider reject the whole request. These warnings do not fail the check: they come from published evidence, not from calling the providers.',
+    '',
+    '| Likely to refuse | Problem | Fix | Tools |',
+    '| --- | --- | --- | --- |',
+    ...rows,
+    '',
+  ];
+}
+
 export function formatMarkdownSummary(
   changes: readonly DiffChange[],
   options: MarkdownSummaryOptions,
@@ -59,6 +88,7 @@ export function formatMarkdownSummary(
     '| --- | --- | --- |',
     ...rows,
     '',
+    ...providerSection(options.providerWarnings ?? [], includePii),
     '---',
     '*Generated locally (zero uploads) with [PlainDebug](https://plaindebug.com/schema-diff/)*',
   ].join('\n');

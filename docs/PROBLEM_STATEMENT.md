@@ -13,6 +13,8 @@ We solve **only** those two problems with a tiny, zero-login toolkit:
 - **P1 — Catch changes that break an AI system:** Removed tools, renamed parameters, newly required inputs without defaults, narrowed allowed values, and broken output shapes, caught *before* they reach production.
 - **P2 — Share debugging data safely:** Automatically hiding API keys, emails, tokens, and sensitive fields so developers can safely share bug reports and reproductions.
 
+Each problem is explained in plain language in [`problems/`](problems/README.md).
+
 A problem belongs here if it is one of these two, whatever kind of AI system it comes from.
 
 ## 3. What Works Today
@@ -20,7 +22,7 @@ MCP was the starting point and is still the best-covered case.
 
 | Problem | Works today | Not built yet |
 | --- | --- | --- |
-| P1 | Tool definitions in MCP, OpenAI and Anthropic formats | Structured-output (response) schemas, which would need output-side rules |
+| P1 | Tool definitions in MCP, OpenAI and Anthropic formats. From the next release, the CLI and PR check also warn when Anthropic or OpenAI is likely to refuse a tool | Structured-output (response) schemas, which would need output-side rules |
 | P2 | Any JSON: `tools/call` payloads, logs, traces, retrieved chunks | Formats that are not a single JSON document, such as JSON Lines |
 
 Public pages claim only what is in the "Works today" column.

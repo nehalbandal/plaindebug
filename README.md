@@ -16,6 +16,8 @@ npx @plaindebug/cli baseline.json candidate.json
 
 It exits `1` when a change would break callers, such as a removed tool or a newly required input.
 
+The report also warns when Anthropic or OpenAI is likely to refuse one of your tools, even though it is valid MCP. These warnings never change the exit code. [Why this happens](docs/problems/provider-refusals.md).
+
 ### 1. Save your tool list
 
 For an MCP server, the official [MCP Inspector](https://github.com/modelcontextprotocol/inspector) can write it to a file. Replace `node server.js` with the command that starts your server:

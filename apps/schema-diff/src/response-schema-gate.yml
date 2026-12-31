@@ -48,7 +48,7 @@ jobs:
 
           status=0
           git show "origin/${BASE_REF}:${SCHEMA}" |
-            npx --yes @plaindebug/cli@0.5 --response-schema --out response-schema-diff.md - "$SCHEMA" || status=$?
+            npx --yes @plaindebug/cli@0.6 --response-schema --out response-schema-diff.md - "$SCHEMA" || status=$?
 
           # Show the report in this log and on the summary page of the run.
           if [[ -f response-schema-diff.md ]]; then

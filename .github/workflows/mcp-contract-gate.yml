@@ -67,7 +67,7 @@ jobs:
 
           status=0
           git show "origin/${BASE_REF}:${SNAPSHOT}" |
-            npx --yes @plaindebug/cli@0.5 --mcp-version "$MCP_VERSION" --out mcp-contract-diff.md - "$SNAPSHOT" || status=$?
+            npx --yes @plaindebug/cli@0.6 --mcp-version "$MCP_VERSION" --out mcp-contract-diff.md - "$SNAPSHOT" || status=$?
 
           # Show the report in this log, so a failed check explains itself.
           if [[ -f mcp-contract-diff.md ]]; then
@@ -94,7 +94,7 @@ jobs:
           npx --yes @modelcontextprotocol/inspector@2 --cli $SERVER --method tools/list > "$current"
 
           # Compares the meaning, so formatting and the order of tools do not matter.
-          npx --yes @plaindebug/cli@0.5 --fail-on none --format json --out "$report" "$SNAPSHOT" "$current"
+          npx --yes @plaindebug/cli@0.6 --fail-on none --format json --out "$report" "$SNAPSHOT" "$current"
           node -e '
             const { changes } = JSON.parse(require("node:fs").readFileSync(process.argv[1], "utf8"));
             for (const { title, path } of changes) console.log(`- ${title} (${path})`);

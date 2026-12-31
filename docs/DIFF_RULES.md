@@ -79,7 +79,7 @@ These are recognised without a setting (`packages/core/src/responseSchema.ts`): 
 
 A plain JSON Schema does not say what it is for. It is judged as an input unless the user says otherwise: `--response-schema` in the CLI, or a dropdown on the website. The CLI prints a note when it had to assume.
 
-A format we do not recognise, such as Gemini's, is judged as an input, and the website says that the verdicts can be wrong.
+A format we do not recognise, such as Gemini's, is judged as an input, and both the website and the CLI say that the verdicts can be wrong. The warning never changes the CLI's exit code.
 
 ## Explanations
 

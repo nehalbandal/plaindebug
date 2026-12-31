@@ -42,6 +42,8 @@ A request with OpenAI's `response_format` or `text.format`, or Anthropic's `outp
 npx plaindebug-diff --response-schema old-schema.json new-schema.json
 ```
 
+If the CLI does not recognise a format, such as Gemini's, it still compares the files but warns that the verdicts can be wrong: on stderr, above the changes, and as `isUnrecognized` with `--format json`. This never changes the exit code.
+
 ## Schemas that get the whole list refused
 
 MCP apps can refuse every tool when one `inputSchema` or `outputSchema` does not say `type: "object"` at its top level. A change that introduces this is breaking. MCP 2026-07-28 allows it for outputs. If all apps that use your tools support that version, say so:

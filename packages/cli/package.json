@@ -1,7 +1,7 @@
 {
   "name": "@plaindebug/cli",
-  "version": "0.4.1",
-  "description": "Catch breaking changes in MCP, OpenAI and Anthropic tool definitions, and hide secrets in logs and AI session files. Runs locally, no uploads.",
+  "version": "0.5.0",
+  "description": "Catch breaking changes in MCP, OpenAI and Anthropic tool definitions and in AI response schemas, and hide secrets in logs and AI session files. Runs locally, no uploads.",
   "license": "MIT",
   "author": "Nehal Bandal",
   "homepage": "https://plaindebug.com",
@@ -35,7 +35,7 @@
     "!dist/**/*.map"
   ],
   "dependencies": {
-    "@plaindebug/core": "0.4.1"
+    "@plaindebug/core": "0.5.0"
   },
   "scripts": {
     "typecheck": "tsc -b",

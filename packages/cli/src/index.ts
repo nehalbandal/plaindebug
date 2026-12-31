@@ -9,6 +9,7 @@ import {
   diffJson,
   explainChange,
   findIncompleteLists,
+  findSchemaRole,
   formatMarkdownSummary,
   mcpVersions,
   redactChange,
@@ -21,14 +22,18 @@ import { runRedact } from './redact.ts';
 const usage = `Usage: plaindebug-diff [options] <baseline.json|-> <candidate.json|->
        plaindebug-diff redact [options] <file|->
 
-Compare MCP, OpenAI or Anthropic tool definitions locally. Also warns when Anthropic
-or OpenAI is likely to refuse a candidate tool. Warnings never change the exit code.
+Compare MCP, OpenAI or Anthropic tool definitions, or the response schemas that say in what
+shape an AI must answer. Also warns when Anthropic or OpenAI is likely to refuse a candidate
+tool. Warnings never change the exit code.
 
 Options:
   --fail-on <breaking|none>  Exit 1 for breaking changes (default: breaking)
   --format <markdown|json>   Output format (default: markdown)
   --mcp-version <version>    Oldest MCP version that apps using the tools support:
                              2025-11-25, also for older ones (default), or 2026-07-28
+  --response-schema          Judge two plain JSON Schemas as response schemas, not as tool
+                             inputs. Not needed for a request with OpenAI's response_format
+                             or text.format, or Anthropic's output_config.format
   --out <path>               Write output to a file, creating parent directories
   -h, --help                 Show this help
 
@@ -42,6 +47,7 @@ type ParsedCommandLine = {
     'fail-on'?: string;
     format?: string;
     'mcp-version'?: string;
+    'response-schema'?: boolean;
     out?: string;
     help?: boolean;
   };
@@ -69,6 +75,7 @@ function parseCommandLine(args: string[]): CommandLineResult {
           'fail-on': { type: 'string' },
           format: { type: 'string' },
           'mcp-version': { type: 'string' },
+          'response-schema': { type: 'boolean' },
           out: { type: 'string' },
           help: { type: 'boolean', short: 'h' },
         },
@@ -125,7 +132,16 @@ function run(args: string[]): number {
   const candidate = parseJson(candidateInput.text, 'candidate');
   if ('error' in candidate) return fail(candidate.error);
 
-  const changes = diffJson(baseline.value, candidate.value, { mcpVersion });
+  const role = findSchemaRole(baseline.value, candidate.value);
+  if (values['response-schema'] && role !== 'response' && role !== 'unclear') {
+    return fail('--response-schema needs two JSON Schemas, or requests that hold one. These files hold neither.');
+  }
+  const responseSchema = role === 'response' || values['response-schema'] === true;
+  if (role === 'unclear' && !responseSchema) {
+    process.stderr.write('Note: judged as the input of a tool. If an AI answers in this shape, add --response-schema: the verdicts differ.\n');
+  }
+
+  const changes = diffJson(baseline.value, candidate.value, { mcpVersion, responseSchema });
   const counts = changes.reduce(
     (result, change) => {
       result[change.category] += 1;
@@ -146,6 +162,7 @@ function run(args: string[]): number {
       providerWarnings,
       incompleteLists,
       mcpVersion,
+      responseSchema,
     });
   } else {
     const report = redactJson({
@@ -156,6 +173,7 @@ function run(args: string[]): number {
         redactionCount,
       },
       mcpVersion,
+      responseSchema,
       incompleteLists,
       changes: changes.map(redactChange).map((change) => ({
         id: change.id,

@@ -32,6 +32,16 @@ npx plaindebug-diff --out reports/contract-diff.md baseline.json candidate.json
 
 Changes are listed with the breaking ones first. Each has one sentence on why it matters, in the "Why it matters" column or, with `--format json`, in the `why` field. To see which words of a description changed, paste both files into [Schema Diff](https://plaindebug.com/schema-diff/).
 
+## Response schemas
+
+A response schema says in what shape an AI must answer. Code reads that answer, so other changes break it: letting a field be empty is fine for an input, but not here.
+
+A request with OpenAI's `response_format` or `text.format`, or Anthropic's `output_config.format`, is recognised by itself. For two plain JSON Schemas, such as those from Pydantic or Zod, say so:
+
+```sh
+npx plaindebug-diff --response-schema old-schema.json new-schema.json
+```
+
 ## Schemas that get the whole list refused
 
 MCP apps can refuse every tool when one `inputSchema` or `outputSchema` does not say `type: "object"` at its top level. A change that introduces this is breaking. MCP 2026-07-28 allows it for outputs. If all apps that use your tools support that version, say so:

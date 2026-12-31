@@ -23,7 +23,7 @@ MCP was the starting point and is still the best-covered case.
 
 | Problem | Works today | Not built yet |
 | --- | --- | --- |
-| P1 | Tool definitions in MCP, OpenAI and Anthropic formats. Says why each change matters, and marks the changed words of a description. Flags a schema that makes apps refuse the whole tool list. Also warns when Anthropic or OpenAI is likely to refuse a tool, when text has hidden characters, and when a list is only one page | Structured-output (response) schemas, which would need output-side rules |
+| P1 | Tool definitions in MCP, OpenAI and Anthropic formats, and response schemas (structured outputs). Says why each change matters, and marks the changed words of a description. Flags a schema that makes apps refuse the whole tool list. Also warns when Anthropic or OpenAI is likely to refuse a tool, when text has hidden characters, and when a list is only one page | Testing a real answer or tool call against a changed schema |
 | P2 | On the website and in the CLI: any JSON, JSON Lines (AI session files) and plain text logs | Redaction rules suited to RAG chunks and agent traces |
 
 Public pages claim only what is in the "Works today" column.

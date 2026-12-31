@@ -28,7 +28,15 @@ export type McpVersion = '2025-11-25' | '2026-07-28';
 export interface DiffOptions {
   /** Default: `2025-11-25`. */
   mcpVersion?: McpVersion;
+  /**
+   * Judge plain JSON Schemas as the shape an AI must answer in, not as an input. A provider's
+   * request format, such as OpenAI's `response_format`, is recognised without this.
+   */
+  responseSchema?: boolean;
 }
+
+/** What two compared files hold. See `findSchemaRole`. */
+export type SchemaRole = 'response' | 'tools' | 'unclear' | 'other';
 
 /** One of the two compared files. */
 export type ToolListSide = 'baseline' | 'candidate';

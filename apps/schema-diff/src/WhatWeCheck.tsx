@@ -8,7 +8,7 @@ const groups: { badge: string; style: string; result: string; examples: string[]
     examples: [
       'A tool or field is removed or renamed',
       'An input becomes required, accepts fewer values or gets a stricter limit',
-      'A result no longer guarantees something it did before',
+      'A result, or the shape an AI must answer in, no longer guarantees something it did before',
       'A tool may now change data, or is no longer safe to run twice',
       'A schema is written in a way that makes apps refuse the whole tool list',
     ],
@@ -41,7 +41,7 @@ const groups: { badge: string; style: string; result: string; examples: string[]
 export function WhatWeCheck() {
   return (
     <WhyDialog title="What we check" label="What we check">
-      <p>We compare the two lists using fixed rules, so the same lists and settings always give the same result.</p>
+      <p>We compare the two files using fixed rules, so the same files and settings always give the same result.</p>
       <ul className="check-groups">
         {groups.map(({ badge, style, result, examples }) => (
           <li key={badge}>
@@ -56,7 +56,7 @@ export function WhatWeCheck() {
       <h3>What we cannot tell you</h3>
       <p>No changes found does not mean that everything is safe. We do not check:</p>
       <ul>
-        <li>What your tools actually do or return</li>
+        <li>What your tools actually do or return, or what an AI actually answers</li>
         <li>Whether a new description makes an AI choose better or worse</li>
         <li>Rules kept behind a link to another file</li>
       </ul>

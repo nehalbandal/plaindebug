@@ -1,6 +1,6 @@
 # PlainDebug
 
-Local-first tools for AI developers: catch tool definition changes that break your app, and strip secrets from debugging data before you share it. No uploads, no account.
+Local-first tools for AI developers: catch changes to tools and AI response schemas that break your app, and strip secrets from debugging data before you share it. No uploads, no account.
 
 Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on JSON, AI session files (JSON Lines) and plain text logs.
 

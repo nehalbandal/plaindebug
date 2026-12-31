@@ -87,6 +87,22 @@
           </tbody>
         </table>
 
+        <h2 id="response-schemas">The shape an AI answers in can break too</h2>
+        <p>With structured outputs, you give the AI a schema and your code reads the answer. The AI is now the one returning output, so your code breaks when the schema <strong>guarantees less</strong>.</p>
+        <table>
+          <thead>
+            <tr><th scope="col">Change to a response schema</th><th scope="col">Verdict</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Field removed or renamed</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>Field can now be <code>null</code> or left out</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>OpenAI's <code>strict: true</code> turned off</td><td><span class="tag breaking">Breaking</span></td></tr>
+            <tr><td>New enum value. Check that your code handles it</td><td><span class="tag additive">Additive</span></td></tr>
+            <tr><td>New field, even with <code>additionalProperties: false</code>, which providers require here</td><td><span class="tag additive">Additive</span></td></tr>
+          </tbody>
+        </table>
+        <p><a href="/schema-diff/">Schema Diff</a> recognises requests to OpenAI and Anthropic. For a plain JSON Schema, such as one from Pydantic or Zod, choose “what an AI answers with”.</p>
+
         <h2>Catch it before you merge</h2>
         <ol class="steps">
           <li>
@@ -192,7 +208,7 @@
           </tbody>
         </table>
 
-        <p>To see a rename flagged without installing anything, open Schema Diff and choose <strong>Load sample</strong>.</p>
+        <p>To see a rename flagged without installing anything, open Schema Diff and choose <strong>Load tool sample</strong>, or <strong>Load response sample</strong> for an AI's answer.</p>
         <a class="learn-action" href="/schema-diff/">Compare tool contracts locally</a>
       </article>
     </main>

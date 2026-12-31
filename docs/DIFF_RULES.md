@@ -17,7 +17,7 @@ How `packages/core/src/analysis.ts` classifies a change, and why. The website, C
 Inputs and outputs break in opposite directions.
 
 - An **input** breaks callers when it accepts less.
-- An **output** (`outputSchema`) breaks readers when it guarantees less.
+- An **output** (`outputSchema`, or a response schema) breaks readers when it guarantees less.
 
 A new rule must be decided for both directions.
 
@@ -61,6 +61,26 @@ A new rule must be decided for both directions.
 
 Limits are `minimum`, `maximum`, `exclusiveMinimum`, `exclusiveMaximum`, `minLength`, `maxLength`, `minItems`, `maxItems`, `minProperties`, `maxProperties`, `multipleOf`, `uniqueItems` and `format`.
 
+## Response schemas
+
+A response schema says in what shape an AI must answer ("structured outputs"). Your code reads the answer, so the Output column applies, with these differences:
+
+| Change | Response schema |
+| --- | --- |
+| Property added where the old schema has `additionalProperties: false` | additive |
+| Required property removed | breaking, counted once |
+| The request no longer has a schema, such as `json_schema` replaced by `json_object` | breaking |
+| A schema added where there was none | additive |
+| OpenAI's `strict: true` turned off or left out | breaking |
+| OpenAI's `strict: true` added | additive |
+| `name` or `description` of the format | metadata |
+
+These are recognised without a setting (`packages/core/src/responseSchema.ts`): OpenAI's `response_format` and `text.format`, and Anthropic's `output_config.format` and older `output_format`, in a whole request or on their own. Other parts of the request are compared as usual, so its tools are still judged as inputs.
+
+A plain JSON Schema does not say what it is for. It is judged as an input unless the user says otherwise: `--response-schema` in the CLI, or a dropdown on the website. The CLI prints a note when it had to assume.
+
+A format we do not recognise, such as Gemini's, is judged as an input, and the website says that the verdicts can be wrong.
+
 ## Explanations
 
 Each change comes with one sentence on why it matters, shown on the website and in both CLI report formats. The sentences are in `packages/core/src/explain.ts` and are matched by the start of the change's title, so **a new or renamed title needs an entry there**. An explanation never repeats names or values from the compared files, and depends on the direction where inputs and outputs differ.
@@ -103,6 +123,7 @@ The parts of `allOf` are joined into one schema before comparing: properties and
 - **The user says which MCP version matters; we do not guess it** (decided 2026-12-30). MCP 2026-07-28 allows any output schema, so the verdict depends on the oldest version that the users' apps support, and a file cannot show that. The setting is `--mcp-version` in the CLI, `MCP_VERSION` in the PR check template, and a dropdown on the website, shown only when it matters. The default is 2025-11-25, because a wrong block is visible and easy to fix, while a wrong pass breaks apps silently.
 - **`resultType`, `ttlMs` or `cacheScope` beside `tools` only add a hint.** They show that the list was saved over 2026-07-28. The official server SDK (2.6.0) wraps such an output in an object for older apps, so the hint says to save the list again over 2025-11-25. They cannot decide the verdict, because MCP Inspector 2.21.0 leaves them out.
 - **An incomplete list only warns** (decided 2026-12-30). A `nextCursor` means that more tools are on another page, so the comparison may be wrong, but nothing is known to be broken. `null` and an empty text are ignored, because some servers send them on the last page.
+- **A new field in a response schema does not block** (decided 2026-12-31). OpenAI and Anthropic require `additionalProperties: false` in every response schema, so it does not show that the reading code refuses new fields. Blocking would flag every added field.
 - **Loosening an output limit does not block**, for the same reason as output `enum` values.
 - **Adding `type: "object"`** to a tool's input schema or next to `properties` is not a restriction.
 - **Nothing under `default`, `examples`, `example`, `const`, `_meta` or `annotations`** is read as a schema rule. The tool hints above are the exception.

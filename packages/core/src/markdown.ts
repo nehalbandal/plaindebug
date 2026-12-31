@@ -10,6 +10,10 @@ export interface MarkdownSummaryOptions {
   providerWarnings?: readonly ProviderWarning[];
   /** The version the changes were judged for. Named in the report unless it is the default. */
   mcpVersion?: McpVersion;
+  /** Set when the files were judged as response schemas. */
+  responseSchema?: boolean;
+  /** Set when `findSchemaRole` gives `other`: the report then warns about its own verdicts. */
+  isUnrecognized?: boolean;
   incompleteLists?: readonly ToolListSide[];
 }
 
@@ -126,6 +130,12 @@ export function formatMarkdownSummary(
     '',
     ...(options.mcpVersion === '2026-07-28'
       ? ['**Checked for:** apps that support MCP 2026-07-28 or newer. Older apps may refuse these tools.', '']
+      : []),
+    ...(options.responseSchema
+      ? ['**Judged as:** a response schema, the shape that an AI must answer in.', '']
+      : []),
+    ...(options.isUnrecognized
+      ? ['> **We do not recognise this format, so the verdicts can be wrong.**', '']
       : []),
     ...incompleteNote(options.incompleteLists ?? []),
     '| Category | Path | Change | Why it matters |',

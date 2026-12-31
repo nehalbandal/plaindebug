@@ -142,6 +142,10 @@ function run(args: string[]): number {
   }
 
   const changes = diffJson(baseline.value, candidate.value, { mcpVersion, responseSchema });
+  const isUnrecognized = role === 'other' && changes.length > 0;
+  if (isUnrecognized) {
+    process.stderr.write('Warning: this format is not recognised, so the verdicts can be wrong. Compare tool lists, requests to OpenAI or Anthropic that hold a response schema, or only the JSON Schemas themselves.\n');
+  }
   const counts = changes.reduce(
     (result, change) => {
       result[change.category] += 1;
@@ -163,6 +167,7 @@ function run(args: string[]): number {
       incompleteLists,
       mcpVersion,
       responseSchema,
+      isUnrecognized,
     });
   } else {
     const report = redactJson({
@@ -174,6 +179,7 @@ function run(args: string[]): number {
       },
       mcpVersion,
       responseSchema,
+      isUnrecognized,
       incompleteLists,
       changes: changes.map(redactChange).map((change) => ({
         id: change.id,

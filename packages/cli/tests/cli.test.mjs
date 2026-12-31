@@ -430,3 +430,29 @@ test('recognises a request format without the option, and rejects the option for
   const tools = createFixtures(t, response([]), response([]));
   assert.equal(runCli(['--response-schema', tools.baselinePath, tools.candidatePath]).status, 2);
 });
+
+test('warns about a format it does not recognise, without changing the exit code', (t) => {
+  const gemini = (required) => ({
+    generationConfig: { responseSchema: { type: 'object', properties: { note: { type: 'string' } }, required } },
+  });
+  const loosened = createFixtures(t, gemini(['note']), gemini([]));
+  const markdown = runCli([loosened.baselinePath, loosened.candidatePath]);
+  assert.equal(markdown.status, 0);
+  assert.match(markdown.stderr, /^Warning: this format is not recognised/);
+  assert.match(markdown.stdout, /verdicts can be wrong/);
+
+  const json = runCli(['--format', 'json', loosened.baselinePath, loosened.candidatePath]);
+  assert.equal(JSON.parse(json.stdout).isUnrecognized, true);
+
+  const tightened = createFixtures(t, gemini([]), gemini(['note']));
+  assert.equal(runCli([tightened.baselinePath, tightened.candidatePath]).status, 1);
+
+  const same = runCli([loosened.baselinePath, loosened.baselinePath]);
+  assert.equal(same.status, 0);
+  assert.equal(same.stderr, '');
+
+  const tools = createFixtures(t, response([]), response([{ name: 'a', inputSchema: { type: 'object' } }]));
+  const known = runCli(['--format', 'json', tools.baselinePath, tools.candidatePath]);
+  assert.equal(known.stderr, '');
+  assert.equal(JSON.parse(known.stdout).isUnrecognized, false);
+});

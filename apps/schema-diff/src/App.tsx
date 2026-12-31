@@ -19,6 +19,7 @@ import { ProviderWarnings } from './ProviderWarnings';
 import { TextChange } from './TextChange';
 import { WhatWeCheck } from './WhatWeCheck';
 import { baselineResponseSample, baselineSample, candidateResponseSample, candidateSample } from './samples';
+import responseWorkflow from './response-schema-gate.yml?raw';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
 type ParsedInput = { value?: JsonValue; error?: string };
@@ -51,11 +52,17 @@ const categoryLabel: Record<ChangeCategory, string> = {
   metadata: 'Metadata',
 };
 
-const automationSnippets = {
+const toolSnippets = {
   cli: `git show "origin/main:mcp/tools.json" |
   npx @plaindebug/cli --out mcp-contract-diff.md - mcp/tools.json`,
   // The same file the README tells people to copy, so the two cannot differ.
   github: workflowTemplate.replaceAll('\r\n', '\n'),
+};
+
+const responseSnippets = {
+  cli: `git show "origin/main:schemas/answer.json" |
+  npx @plaindebug/cli --response-schema --out response-schema-diff.md - schemas/answer.json`,
+  github: responseWorkflow.replaceAll('\r\n', '\n'),
 };
 
 export default function App() {
@@ -97,6 +104,7 @@ export default function App() {
   // A plain schema does not say what it is for, so then the user is asked.
   const schemaRole = findSchemaRole(baseline.value, candidate.value);
   const isResponse = schemaRole === 'response' || (schemaRole === 'unclear' && plainSchemaIs === 'response');
+  const automationSnippets = isResponse ? responseSnippets : toolSnippets;
   const changes = (baseline.value !== undefined && candidate.value !== undefined
     ? diffJson(baseline.value, candidate.value, { mcpVersion, responseSchema: isResponse })
     : []).sort((left, right) => {
@@ -397,8 +405,8 @@ export default function App() {
           )}
         </p>
         <div className="verdict-actions">
-          {/* The snippets are for tool lists. */}
-          {canCompare && !isResponse && schemaRole !== 'other' && (
+          {/* The CLI cannot judge a format it does not recognise. */}
+          {canCompare && schemaRole !== 'other' && (
             <button
               type="button"
               className="automation-result-link"

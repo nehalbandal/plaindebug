@@ -42,9 +42,7 @@ HAR files are not specific to AI, but they record AI and MCP web traffic, so the
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.5.0:
-
-- Nothing to publish yet. Once 0.5.0 is on npm: show the "Automate this check in CI" link on the website for response schemas too, with a snippet that uses `--response-schema`. It is hidden there because 0.4.1 does not know the option.
+Since 0.5.0: nothing yet.
 
 ## Split on the next big edit
 

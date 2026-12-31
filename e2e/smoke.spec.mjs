@@ -110,11 +110,23 @@ test('schema diff judges a response schema by what the answer guarantees', async
   await expect(page.getByText('2 breaking changes')).toBeVisible();
   await expect(role).toBeHidden();
 
+  // The snippets must judge the files the same way as this page.
+  const automate = page.getByRole('button', { name: 'Automate this check in CI' });
+  const dialog = page.getByRole('dialog', { name: 'Automate Schema Diff' });
+  await automate.click();
+  await expect(dialog.locator('pre')).toContainText('--response-schema');
+  await dialog.getByRole('button', { name: 'GitHub Actions', exact: true }).click();
+  await expect(dialog.locator('pre')).toContainText('name: Response schema gate');
+  await page.keyboard.press('Escape');
+
   // A plain schema does not say what it is for.
   const schema = (required) => JSON.stringify({ type: 'object', properties: { note: { type: 'string' } }, required });
   await page.getByLabel('Paste the OLD tools/list response').fill(schema(['note']));
   await page.getByLabel('Paste the NEW tools/list response').fill(schema([]));
   await expect(page.getByText('0 breaking changes')).toBeVisible();
+  await automate.click();
+  await expect(dialog.locator('pre')).not.toContainText('--response-schema');
+  await page.keyboard.press('Escape');
   await role.selectOption('what an AI answers with');
   await expect(page.getByText('1 breaking change')).toBeVisible();
 
@@ -124,6 +136,7 @@ test('schema diff judges a response schema by what the answer guarantees', async
   await page.getByLabel('Paste the NEW tools/list response').fill(`{"generationConfig":{"responseSchema":${schema([])}}}`);
   await page.getByLabel('Paste the OLD tools/list response').fill(`{"generationConfig":{"responseSchema":${schema(['note'])}}}`);
   await expect(unknown).toBeVisible();
+  await expect(automate).toBeHidden();
 });
 
 test('schema diff shows a message hidden in the sample', async ({ page }) => {

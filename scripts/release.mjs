@@ -6,7 +6,7 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 // Files that tell users which CLI version to run, pinned to major.minor.
-export const exampleFiles = ['.github/workflows/mcp-contract-gate.yml', 'packages/cli/README.md'];
+export const exampleFiles = ['.github/workflows/mcp-contract-gate.yml', 'apps/schema-diff/src/response-schema-gate.yml', 'packages/cli/README.md'];
 
 const versionPattern = /^\d+\.\d+\.\d+$/;
 

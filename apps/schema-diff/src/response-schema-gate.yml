@@ -1,0 +1,63 @@
+name: Response schema gate
+
+# Copy this file to .github/workflows/ in your repository, then set SCHEMA
+# below and the paths filter to match where you keep your response schema.
+#
+# SCHEMA can be a plain JSON Schema, such as one from Pydantic or Zod, or a saved
+# OpenAI or Anthropic request that holds one. If your code generates it, save it
+# again and commit it whenever the code changes.
+
+on:
+  pull_request:
+    paths:
+      - 'schemas/**'
+
+permissions:
+  contents: read
+
+jobs:
+  response-schema-diff:
+    runs-on: ubuntu-latest
+    env:
+      SCHEMA: schemas/answer.json
+    steps:
+      - name: Check out repository history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+
+      - name: Compare response schemas
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: |
+          set -euo pipefail
+          if [[ ! -f "$SCHEMA" ]]; then
+            echo "::error::'$SCHEMA' does not exist, so nothing was checked. Restore it, or set SCHEMA in this workflow to the right path."
+            exit 2
+          fi
+
+          if ! git cat-file -e "origin/${BASE_REF}:${SCHEMA}" 2>/dev/null; then
+            echo "Nothing to compare: '$SCHEMA' is new in this pull request."
+            exit 0
+          fi
+
+          status=0
+          git show "origin/${BASE_REF}:${SCHEMA}" |
+            npx --yes @plaindebug/cli@0.5 --response-schema --out response-schema-diff.md - "$SCHEMA" || status=$?
+
+          # Show the report in this log and on the summary page of the run.
+          if [[ -f response-schema-diff.md ]]; then
+            tee -a "$GITHUB_STEP_SUMMARY" < response-schema-diff.md
+          fi
+
+          if [[ $status -eq 1 ]]; then
+            echo "::error::PlainDebug found breaking changes in $SCHEMA. See the report above."
+          elif [[ $status -ne 0 ]]; then
+            echo "::error::PlainDebug could not compare $SCHEMA. See the messages above."
+          fi
+          exit $status

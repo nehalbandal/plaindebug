@@ -474,9 +474,9 @@ function compareArray(
     const newItems = new Set(newValue.map(stableString));
     for (const item of oldValue) {
       if (!newItems.has(stableString(item))) {
-        // Providers want every field listed as required, so a removed field would count twice.
+        // "Property removed" already says it.
         if (
-          key === 'required' && isResponsePath(path)
+          key === 'required'
           && oldPropertyNames?.has(String(item))
           && newProperties !== undefined && !Object.hasOwn(newProperties, String(item))
         ) continue;

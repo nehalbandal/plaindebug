@@ -195,6 +195,16 @@ test('judges outputSchema by what readers can rely on', () => {
   assert.ok(!output({}, { additionalProperties: false }).some((change) => change.startsWith('breaking')));
 });
 
+test('reports a removed required field once', () => {
+  const before = { type: 'object', properties: id, required: ['id'] };
+  for (const after of [{ type: 'object', properties: {}, required: [] }, { type: 'object' }]) {
+    assert.deepEqual(input(before, after), ['breaking: Property removed: id']);
+    assert.deepEqual(output(before, after), ['breaking: Property removed: id']);
+  }
+  // A name that was never described has no other entry.
+  assert.deepEqual(input({ type: 'object', required: ['id'] }, { type: 'object' }), ['additive: No longer required: id']);
+});
+
 test('does not block a new guaranteed output field, but blocks removing the output schema', () => {
   const before = { type: 'object', properties: {}, required: [] };
   const after = { type: 'object', properties: id, required: ['id'] };
@@ -427,7 +437,7 @@ test('follows a $ref to a named anchor', () => {
     const anchored = (schema) => withUser({ $ref: '#User' }, { Person: { ...schema, ...anchor } });
     assert.deepEqual(input(withUser(user), anchored(user)), []);
     assert.deepEqual(input(anchored(user), anchored({ ...user, properties: {}, required: [] })), [
-      'breaking: Property removed: id', 'additive: No longer required: id',
+      'breaking: Property removed: id',
     ]);
   }
 });

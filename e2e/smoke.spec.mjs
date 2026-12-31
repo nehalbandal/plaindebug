@@ -183,7 +183,7 @@ test('schema diff marks the changed words of a description and says why it matte
   // Breaking changes always show. The others are folded, but one click away.
   await expect(page.getByRole('article').filter({ hasText: 'Required property added' })).toHaveCount(2);
   await expect(row).toBeHidden();
-  await page.getByRole('button', { name: 'Show 5 other changes' }).click();
+  await page.getByRole('button', { name: 'Show 4 other changes' }).click();
   await expect(row.locator('ins').first()).toHaveText('open ');
   await expect(row.getByText('An AI reads this text')).toBeVisible();
 });

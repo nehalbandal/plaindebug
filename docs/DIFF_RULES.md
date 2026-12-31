@@ -35,7 +35,7 @@ A new rule must be decided for both directions.
 | Existing property becomes required | breaking | additive |
 | Property with a `default` becomes required | additive | additive |
 | `default` removed from a required property | breaking | not interpreted |
-| Property no longer required | additive | breaking |
+| Property no longer required (not listed when the property itself is removed) | additive | breaking |
 | Type narrowed (`number` to `integer`) | breaking | additive |
 | Type widened (`integer` to `number`) | additive | breaking |
 | `enum` value removed | breaking | additive |

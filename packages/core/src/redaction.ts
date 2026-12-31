@@ -40,7 +40,7 @@ const quotedPattern = /^(\\{0,7}["'])((?:(?!\1)(?:\\.|[^\\\r\n]))*)\1/;
 const quotedOrRestOfLine = String.raw`(?:(\\{0,7}["'])(?:(?!\4)(?:\\.|[^\\\r\n]))*\4|\\{0,7}["'][^\r\n]*)`;
 const unquoted = String.raw`(?:(?!\\{1,7}[nrt"'])[^\s"'<>])+`;
 const privateKeyPattern = /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
-const cookieHeaderPattern = /(?:(?<![\w-])|(?<=\\[nrt]))((?:set-)?cookie(?:\\{0,7}["'])?\s*:\s*(?:\\{0,7}["'])?)[^\s=;"'\\]+=(?:"[^"\r\n]*"|[^\s;"'\\]*)(?:;[ \t]*[^\s=;"'\\]+(?:=(?:"[^"\r\n]*"|[^;"'\\\r\n]*))?)*/gi;
+const cookieHeaderPattern = /(?:(?<![\w-])|(?<=\\[nrt]))((?:set-)?cookie(?:\\{0,7}["'])?\s*:\s*(?:\\{0,7}["'])?)[^\s=;"'\\]{1,1000}=(?:"[^"\r\n]*"|[^\s;"'\\]*)(?:;[ \t]*[^\s=;"'\\]+(?:=(?:"[^"\r\n]*"|[^;"'\\\r\n]*))?)*/gi;
 const urlPasswordPattern = /\b([a-z][a-z0-9+.-]{0,20}:\/\/[^\s:/@"'<>]*:)([^\s/"'<>]+)@/gi;
 const urlQueryPattern = /([?&])([\w.%-]+)=((?:(?!\\{1,7}[nrt"'])[^\s&#"'<>])+)/g;
 // A line such as DB_PASS=two words, as printed by "env". The value can contain spaces.
@@ -52,7 +52,7 @@ const quotedKeyPattern = new RegExp(String.raw`(\\{0,7}["'])([\w.-]+)(\1\s*:\s*)
 const sentencePattern = new RegExp([
   String.raw`((?:(?<![\w-])|(?<=\\[nrt]))[\w-]{0,40}?(password|passwd|passphrase|passcode|pwd|(?:api|access|secret|private)[ _-]?key|secret|token)`,
   String.raw`(?:[ \t]+(?:for|of)(?:[ \t]+[^\s:]{1,60}){1,4}?)?`,
-  String.raw`(?:[ \t]+(?:is|was)(?:[ \t]+(?:now|set[ \t]+to))?[ \t]*:?|[ \t]*[:=])[ \t]*)`,
+  String.raw`(?:[ \t]+(?:is|was)(?:[ \t]+(?:now|set[ \t]+to))?(?:[ \t]*:)?|[ \t]*[:=])[ \t]*)`,
   String.raw`(?:(\\{0,7}["'\x60])((?:(?!\3)[^\\\r\n]){1,200})\3|(${unquoted}))`,
 ].join(''), 'gi');
 // What often follows these words without being a secret: "8-character", "base64", "$PASSWORD", "getToken()".
@@ -113,15 +113,17 @@ const userNamePattern = new RegExp([
   String.raw`(?<=(?:${homeFolder}))${notShared}(?:${nameText}(?: ${nameText}){1,2}(?=\\)|${nameText}(?<!\.))`,
   // Claude Code names its project folders after the path, with "-" for every other character.
   String.raw`(?<=projects${pathBreak}(?:[A-Za-z]-)?-(?:Users|home)-)${notShared}[^\W_]+`,
-  // The owner of a file, and the group when it has the same name.
-  String.raw`(?<=${listedFile})${notShared}[A-Za-z][\w.-]*(?=\s)`,
-  String.raw`(?<=${listedFile}([A-Za-z][\w.-]*)\s+)${notShared}\1(?=\s)`,
+  // The owner of a file, and the group when it has the same name. Looking for a letter first
+  // keeps long runs of spaces fast.
+  String.raw`(?=[A-Za-z])(?<=${listedFile})${notShared}[A-Za-z][\w.-]*(?=\s)`,
+  String.raw`(?=[A-Za-z])(?<=${listedFile}([A-Za-z][\w.-]*)\s+)${notShared}\1(?=\s)`,
 ].join('|'), 'g');
 
 const piiPatterns: { category: RedactionCategory; pattern: RegExp }[] = [
   { category: 'User name', pattern: userNamePattern },
-  // "git@github.com" is the login every Git server uses, not a person.
-  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))(?!git@)[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
+  // "git@github.com" is the login every Git server uses, not a person. The part before
+  // the "@" is capped so that long runs such as "a-a-a-a" stay fast.
+  { category: 'Email', pattern: /(?:(?<!\\(?=[nrt]))\b|(?<=\\[nrt]))(?!git@)[A-Z0-9._%+-]{1,256}@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi },
   { category: 'UUID', pattern: /(?:\b|(?<=\\[nrt]))[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}\b/gi },
   { category: 'IPv4 address', pattern: new RegExp(String.raw`(?:\b|(?<=\\[nrt]))${versionBefore}${ipv4}`, 'gi') },
   { category: 'US SSN', pattern: /(?:(?<![\w-])|(?<=\\[nrt]))(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}(?![\w-])/g },

@@ -375,6 +375,27 @@ test('stays fast on long text', () => {
   }
 });
 
+test('stays fast on long runs of spaces, dashes and names', () => {
+  for (const text of [' ', '\t', '\n', '\r\n', 'a-', '1.', '--', 'cookie:', 'a '].map((unit) => unit.repeat(50_000)).concat(`password is${' '.repeat(50_000)}`)) {
+    const start = performance.now();
+    redactText(text);
+    assert.ok(performance.now() - start < 2000, JSON.stringify(text.slice(0, 14)));
+  }
+});
+
+test('finds emails and file owners next to other punctuation', () => {
+  const cases = {
+    '--maya.lee-x@example.com': '--[REDACTED]',
+    'a-b-c.d+e@example.com, x': '[REDACTED], x',
+    '\\nmaya-lee@example.com': '\\n[REDACTED]',
+    'a@example.com%b@example.com': '[REDACTED][REDACTED]',
+    'ssh -git@github.com': 'ssh -git@github.com',
+    '-rw-r--r-- 1    maya     maya   20 a.txt': '-rw-r--r-- 1    [REDACTED]     [REDACTED]   20 a.txt',
+    'password is   : test@1234': 'password is   : [REDACTED]',
+  };
+  for (const [text, expected] of Object.entries(cases)) assert.equal(redactText(text).value, expected);
+});
+
 test('judges a path used as a name by its last part', () => {
   const kept = { 'C:\\repos\\token-app\\notes.md': { version: 1 }, '/home/secret-santa/list.txt': 'x' };
   assert.deepEqual(redactJson(kept).value, kept);

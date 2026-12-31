@@ -46,6 +46,8 @@ Since 0.5.0:
 
 - `checkExample` in `@plaindebug/core`, which the website uses. The CLI does not use it, so it is no reason for a release.
 - Fixed in `redact`: a password, key or token in a sentence, such as "password is test@1234", was not hidden. A password that is an ordinary word is still missed.
+- Fixed in `redact`: a file with tens of thousands of spaces, line breaks or dashes in a row could take seconds to minutes. The same goes for the reports of `plaindebug-diff`.
+- Changed in reports: removing a required property is listed once, as "Property removed". The extra "No longer required" or "No longer guaranteed" entry is gone. No verdict changes, but the counts in a report can be lower.
 
 ## Split on the next big edit
 

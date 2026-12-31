@@ -25,7 +25,7 @@ test('renders CI triggers and the shared modal copy control in their intended lo
 
   assert.doesNotMatch(header, /Run in Git checks/);
   assert.match(actionStack, /automation-trigger[^>]*aria-controls="automation-dialog"[^>]*>[\s\S]*?Run in Git checks/);
-  assert.ok(actionStack.indexOf('Run in Git checks') < actionStack.indexOf('Load sample'));
+  assert.ok(actionStack.indexOf('Run in Git checks') < actionStack.indexOf('Load tool sample'));
   assert.match(markup, /automation-result-link[^>]*aria-controls="automation-dialog"[^>]*>Automate this check in CI →/);
   assert.equal((markup.match(/aria-controls="automation-dialog"/g) ?? []).length, 2);
   assert.match(codeContainer ?? '', /<button type="button" class="automation-code-copy" aria-label="Copy CLI \/ stdin snippet"/);

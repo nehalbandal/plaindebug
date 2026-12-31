@@ -364,6 +364,7 @@ footer { padding: 15px 3px 0; color: #637087; font-size: 9px; }
   .filter-pills { padding-left: 14px; }
   .change-row { padding: 11px; }
   .change-title-row { align-items: flex-start; flex-direction: column; gap: 4px; }
+  .change-title-row code { overflow-wrap: anywhere; white-space: normal; }
 }
 
 :root {

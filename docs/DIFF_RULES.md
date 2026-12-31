@@ -79,6 +79,8 @@ These are recognised without a setting (`packages/core/src/responseSchema.ts`): 
 
 A plain JSON Schema does not say what it is for. It is judged as an input unless the user says otherwise: `--response-schema` in the CLI, or a dropdown on the website. The CLI prints a note when it had to assume.
 
+A format we do not recognise, such as Gemini's, is judged as an input, and the website says that the verdicts can be wrong.
+
 ## Explanations
 
 Each change comes with one sentence on why it matters, shown on the website and in both CLI report formats. The sentences are in `packages/core/src/explain.ts` and are matched by the start of the change's title, so **a new or renamed title needs an entry there**. An explanation never repeats names or values from the compared files, and depends on the direction where inputs and outputs differ.

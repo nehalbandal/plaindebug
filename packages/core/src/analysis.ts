@@ -826,21 +826,22 @@ function compareValue(
 }
 
 function compareResponses({ before, after }: ResponsePair, changes: DiffChange[]) {
-  if (before?.rest && after?.rest) compareValue(expandRefs(before.rest), expandRefs(after.rest), [], changes);
-  if (!before || !after) {
+  if (before.rest && after.rest) compareValue(expandRefs(before.rest), expandRefs(after.rest), [], changes);
+  if (!before.schema || !after.schema) {
+    const isAdded = after.schema !== undefined;
     changes.push({
-      id: `${responseRoot}:${after ? 'added' : 'removed'}`,
-      category: after ? 'additive' : 'breaking',
+      id: `${responseRoot}:${isAdded ? 'added' : 'removed'}`,
+      category: isAdded ? 'additive' : 'breaking',
       path: responseRoot,
-      title: after ? 'Response schema added' : 'Response schema removed',
-      ...(before ? { before: before.schema } : {}),
-      ...(after ? { after: after.schema } : {}),
+      title: isAdded ? 'Response schema added' : 'Response schema removed',
+      ...(before.schema ? { before: before.schema } : {}),
+      ...(after.schema ? { after: after.schema } : {}),
     });
     return;
   }
   compareValue(expandSchema(before.schema), expandSchema(after.schema), [responseRoot], changes);
   // A plain schema has no notes, which does not mean that they were removed.
-  if (Object.keys(before.notes).length && Object.keys(after.notes).length) {
+  if (before.notes && after.notes && Object.keys(before.notes).length && Object.keys(after.notes).length) {
     compareValue(before.notes, after.notes, ['responseFormat'], changes);
   }
   if (before.strict !== undefined && after.strict !== undefined && before.strict !== after.strict) {

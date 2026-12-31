@@ -36,7 +36,7 @@ export interface DiffOptions {
 }
 
 /** What two compared files hold. See `findSchemaRole`. */
-export type SchemaRole = 'response' | 'unclear' | 'other';
+export type SchemaRole = 'response' | 'tools' | 'unclear' | 'other';
 
 /** One of the two compared files. */
 export type ToolListSide = 'baseline' | 'candidate';

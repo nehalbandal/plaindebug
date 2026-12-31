@@ -46,6 +46,25 @@ a {
   line-height: 1.7;
 }
 
+.home-trust {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.4rem;
+  margin: 1.25rem 0 0;
+  padding: 0;
+  color: #334155;
+  font-size: 0.9rem;
+  font-weight: 600;
+  list-style: none;
+}
+
+.home-trust li::before {
+  margin-right: 0.4rem;
+  color: #15803d;
+  /* The empty text after "/" keeps screen readers from saying "check mark". */
+  content: "✓" / "";
+}
+
 .tool-grid {
   display: grid;
   width: min(100%, 54rem);

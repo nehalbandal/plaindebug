@@ -12,6 +12,8 @@ export interface MarkdownSummaryOptions {
   mcpVersion?: McpVersion;
   /** Set when the files were judged as response schemas. */
   responseSchema?: boolean;
+  /** Set when `findSchemaRole` gives `other`: the report then warns about its own verdicts. */
+  isUnrecognized?: boolean;
   incompleteLists?: readonly ToolListSide[];
 }
 
@@ -131,6 +133,9 @@ export function formatMarkdownSummary(
       : []),
     ...(options.responseSchema
       ? ['**Judged as:** a response schema, the shape that an AI must answer in.', '']
+      : []),
+    ...(options.isUnrecognized
+      ? ['> **We do not recognise this format, so the verdicts can be wrong.**', '']
       : []),
     ...incompleteNote(options.incompleteLists ?? []),
     '| Category | Path | Change | Why it matters |',

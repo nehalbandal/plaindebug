@@ -37,7 +37,7 @@ test('landing page links to every tool', async ({ page }) => {
 
 test('schema diff finds breaking changes in the sample', async ({ page }) => {
   await page.goto('/schema-diff/');
-  await page.getByRole('button', { name: 'Load sample' }).click();
+  await page.getByRole('button', { name: 'Load tool sample' }).click();
   await expect(page.getByText('Property removed: query')).toBeVisible();
 });
 
@@ -117,6 +117,13 @@ test('schema diff judges a response schema by what the answer guarantees', async
   await expect(page.getByText('0 breaking changes')).toBeVisible();
   await role.selectOption('what an AI answers with');
   await expect(page.getByText('1 breaking change')).toBeVisible();
+
+  // Verdicts for a format we do not know can be wrong.
+  const unknown = page.getByText("We don't recognise this format");
+  await expect(unknown).toBeHidden();
+  await page.getByLabel('Paste the NEW tools/list response').fill(`{"generationConfig":{"responseSchema":${schema([])}}}`);
+  await page.getByLabel('Paste the OLD tools/list response').fill(`{"generationConfig":{"responseSchema":${schema(['note'])}}}`);
+  await expect(unknown).toBeVisible();
 });
 
 test('schema diff shows a message hidden in the sample', async ({ page }) => {

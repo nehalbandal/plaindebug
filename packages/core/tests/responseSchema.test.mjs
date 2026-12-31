@@ -36,12 +36,14 @@ test('judges a plain schema as a response only when told', () => {
 
 test('leaves tool lists alone, also with the option', () => {
   const tools = (inputSchema) => ({ tools: [{ name: 'find', inputSchema }] });
-  assert.equal(findSchemaRole(tools(before), tools(after)), 'other');
+  assert.equal(findSchemaRole(tools(before), tools(after)), 'tools');
   assert.deepEqual(
     diffJson(tools(before), tools(after), { responseSchema: true }),
     diffJson(tools(before), tools(after)),
   );
-  assert.equal(findSchemaRole({ type: 'function', function: { name: 'find', parameters: before } }, {}), 'other');
+  assert.equal(findSchemaRole({ type: 'function', function: { name: 'find', parameters: before } }, {}), 'tools');
+  assert.equal(findSchemaRole({ tools: [] }, { tools: [] }), 'tools');
+  assert.equal(findSchemaRole([], []), 'tools');
 });
 
 test('compares the tools in the same request as inputs', () => {
@@ -87,4 +89,30 @@ test('explains changes in terms of the answer', () => {
   }
   const summary = formatMarkdownSummary(changes, { redactionCount: 0, responseSchema: true });
   assert.match(summary, /Judged as:\*\* a response schema/);
+});
+
+test('still compares the tools when the request gains or loses its response schema', () => {
+  const tools = (inputSchema) => [{ type: 'function', function: { name: 'find', parameters: inputSchema } }];
+  const plain = { tools: tools(schema({ a: text })), text: { verbosity: 'low' } };
+  const gained = { tools: tools(schema({ b: text })), text: { verbosity: 'low' }, response_format: chat(before) };
+  const added = list(diffJson(plain, gained));
+  assert.ok(added.includes('breaking: Property removed: a'));
+  assert.ok(added.includes('additive: Response schema added'));
+  const lost = list(diffJson(gained, { ...plain, response_format: { type: 'json_object' } }));
+  assert.ok(lost.includes('breaking: Property removed: b'));
+  assert.ok(lost.includes('breaking: Response schema removed'));
+  assert.ok(!lost.some((title) => /response_format/.test(title)));
+});
+
+test('recognises a saved name and schema without the format around it', () => {
+  const inner = (value) => ({ name: 'ticket', strict: true, schema: value });
+  assert.deepEqual(list(diffJson(inner(before), inner(after))), expected);
+});
+
+test('says when it does not recognise the files', () => {
+  assert.equal(findSchemaRole({ status: 'open' }, { status: 'closed' }), 'other');
+  assert.equal(findSchemaRole({ generationConfig: { responseSchema: before } }, {}), 'other');
+  assert.match(formatMarkdownSummary([], { redactionCount: 0, isUnrecognized: true }), /verdicts can be wrong/);
+  // In a place we do not know, even beside tools, it would be judged as an input.
+  assert.equal(findSchemaRole({ body: { tools: [], response_format: chat(before) } }, {}), 'other');
 });

@@ -323,7 +323,7 @@ export default function App() {
 
       <section className="intro">
         <div>
-          <p className="eyebrow">MCP CONTRACT INSPECTOR</p>
+          <p className="eyebrow">AI CONTRACT INSPECTOR</p>
           <h1>Schema Diff <span>&amp; Redactor</span></h1>
           <p className="intro-copy">
             Compare tool contracts and AI response schemas, catch breaking changes, and safely share redacted JSON.
@@ -347,7 +347,7 @@ export default function App() {
               setBaselineText(pretty(baselineSample));
               setCandidateText(pretty(candidateSample));
               setCopyMessage('');
-            }}>Load sample</button>
+            }}>Load tool sample</button>
             <button className="button button-muted" onClick={() => {
               setBaselineText(pretty(baselineResponseSample));
               setCandidateText(pretty(candidateResponseSample));
@@ -397,8 +397,8 @@ export default function App() {
           )}
         </p>
         <div className="verdict-actions">
-          {/* The snippets are for tool lists, and need no option there. */}
-          {canCompare && !isResponse && (
+          {/* The snippets are for tool lists. */}
+          {canCompare && !isResponse && schemaRole !== 'other' && (
             <button
               type="button"
               className="automation-result-link"
@@ -422,6 +422,7 @@ export default function App() {
                 incompleteLists,
                 mcpVersion: versionMatters ? mcpVersion : undefined,
                 responseSchema: isResponse,
+                isUnrecognized: schemaRole === 'other' && changes.length > 0,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
             }}
@@ -439,6 +440,12 @@ export default function App() {
           </strong>{' '}
           <code>nextCursor</code> means that the server has more tools on another page, so changes can be
           missing or wrong here. Paste every page as one list to compare them all.
+        </p>
+      )}
+      {canCompare && schemaRole === 'other' && changes.length > 0 && (
+        <p className="incomplete-note" role="status">
+          <strong>We don't recognise this format, so the verdicts can be wrong.</strong>{' '}
+          Paste a tool list, a request to OpenAI or Anthropic that holds a response schema, or only the JSON Schema itself.
         </p>
       )}
       {copyMessage && <p className="copy-message" role="status">{copyMessage}</p>}

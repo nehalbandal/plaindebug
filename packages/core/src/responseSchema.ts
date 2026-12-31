@@ -37,7 +37,9 @@ function readFormat(format: JsonValue | undefined): ResponseFormat | undefined {
 
 function findFormat(document: JsonValue | undefined): ResponseFormat | undefined {
   if (!isRecord(document)) return undefined;
-  const own = readFormat(document);
+  // Some projects save only what goes inside "json_schema": a name and a schema.
+  const isDetails = document.type === undefined && typeof document.name === 'string' && isPlainSchema(document.schema);
+  const own = readFormat(isDetails ? { type: 'json_schema', json_schema: document } : document);
   if (own) return own;
   // "output_format" is the older Anthropic name.
   for (const key of ['response_format', 'output_format']) {
@@ -65,18 +67,53 @@ function isPlainSchema(document: JsonValue | undefined): document is JsonObject 
     || Array.isArray(document.anyOf) || Array.isArray(document.oneOf) || Array.isArray(document.allOf);
 }
 
+const holds = (node: JsonValue | undefined, matches: (record: JsonObject) => boolean): boolean => {
+  if (Array.isArray(node)) return node.some((item) => holds(item, matches));
+  return isRecord(node) && (matches(node) || Object.values(node).some((child) => holds(child, matches)));
+};
+
+const isTool = (record: JsonObject) => isRecord(record.function)
+  || (typeof record.name === 'string' && ['inputSchema', 'input_schema', 'parameters'].some((key) => isRecord(record[key])));
+
+const holdsTools = (document: JsonValue | undefined) =>
+  // An empty list, or one with only built-in tools, is still a tool list.
+  (Array.isArray(document) && !document.length)
+  || holds(document, (record) => Array.isArray(record.tools) || isTool(record));
+
 /**
- * Says what two files hold. `response` when a provider's request format shows it, and `unclear`
- * for plain JSON Schemas: nothing in them says whether they describe an input or an answer.
+ * Says what two files hold, so that nobody trusts a verdict made for something else.
+ * - `response`: a provider's request format with a response schema.
+ * - `tools`: tool definitions.
+ * - `unclear`: plain JSON Schemas. Nothing in them says whether they describe an input or an answer.
+ * - `other`: not recognised, so the verdicts can be wrong.
  */
 export function findSchemaRole(baseline: JsonValue | undefined, candidate: JsonValue | undefined): SchemaRole {
   if (findFormat(baseline) || findFormat(candidate)) return 'response';
-  return isPlainSchema(baseline) || isPlainSchema(candidate) ? 'unclear' : 'other';
+  const documents = [baseline, candidate];
+  // A response schema in a place we do not know would be judged as an input.
+  if (documents.some((document) => holds(document, (record) => readFormat(record) !== undefined))) return 'other';
+  if (documents.some(holdsTools)) return 'tools';
+  return documents.some(isPlainSchema) ? 'unclear' : 'other';
 }
 
+type ResponseSide = Partial<ResponseFormat>;
+
 export interface ResponsePair {
-  before?: ResponseFormat;
-  after?: ResponseFormat;
+  before: ResponseSide;
+  after: ResponseSide;
+}
+
+// The request without its format, when that holds no schema, such as { type: 'json_object' }.
+function withoutFormat(document: JsonValue): JsonObject | undefined {
+  if (!isRecord(document)) return undefined;
+  const rest = without(without(document, 'response_format'), 'output_format');
+  for (const key of ['text', 'output_config']) {
+    if (!isRecord(rest[key])) continue;
+    const others = without(rest[key], 'format');
+    if (Object.keys(others).length) rest[key] = others;
+    else delete rest[key];
+  }
+  return rest;
 }
 
 /** Finds the response schemas to compare. With `isResponse`, plain schemas count as well. */
@@ -87,7 +124,7 @@ export function findResponseSchemas(
 ): ResponsePair | undefined {
   const role = findSchemaRole(baseline, candidate);
   if (role !== 'response' && !(isResponse && role === 'unclear')) return undefined;
-  const read = (document: JsonValue) =>
-    findFormat(document) ?? (isPlainSchema(document) ? { schema: document, notes: {} } : undefined);
+  const read = (document: JsonValue): ResponseSide =>
+    findFormat(document) ?? (isPlainSchema(document) ? { schema: document } : { rest: withoutFormat(document) });
   return { before: read(baseline), after: read(candidate) };
 }

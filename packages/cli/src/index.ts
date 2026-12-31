@@ -133,7 +133,7 @@ function run(args: string[]): number {
   if ('error' in candidate) return fail(candidate.error);
 
   const role = findSchemaRole(baseline.value, candidate.value);
-  if (values['response-schema'] && role === 'other') {
+  if (values['response-schema'] && role !== 'response' && role !== 'unclear') {
     return fail('--response-schema needs two JSON Schemas, or requests that hold one. These files hold neither.');
   }
   const responseSchema = role === 'response' || values['response-schema'] === true;

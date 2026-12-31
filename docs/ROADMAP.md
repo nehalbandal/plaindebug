@@ -45,6 +45,7 @@ Merging to `master` deploys the website, but the CLI changes only when a new ver
 Since 0.4.1:
 
 - Response-schema diff, with the new `--response-schema` option. The release notes must say that a request with `response_format` is now judged as an answer, so a check that passed can fail.
+- The CLI does not yet say when it does not recognise a format, as the website does.
 - After the release: show the "Automate this check in CI" link for response schemas too, with a snippet that uses the option. It is hidden there because 0.4.1 does not know the option.
 
 ## Split on the next big edit

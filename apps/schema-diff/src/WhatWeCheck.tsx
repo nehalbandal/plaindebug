@@ -53,10 +53,15 @@ export function WhatWeCheck() {
           </li>
         ))}
       </ul>
+      <h3>Test one real example</h3>
+      <p>
+        Open the question under the verdict and paste one real tool call or AI answer. You see whether it
+        fits the old and the new version. It shows one case, so it does not replace the list of changes.
+      </p>
       <h3>What we cannot tell you</h3>
       <p>No changes found does not mean that everything is safe. We do not check:</p>
       <ul>
-        <li>What your tools actually do or return, or what an AI actually answers</li>
+        <li>What your tools actually do or return, or what an AI will answer next</li>
         <li>Whether a new description makes an AI choose better or worse</li>
         <li>Rules kept behind a link to another file</li>
       </ul>

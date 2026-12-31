@@ -38,6 +38,46 @@ export interface DiffOptions {
 /** What two compared files hold. See `findSchemaRole`. */
 export type SchemaRole = 'response' | 'tools' | 'unclear' | 'other';
 
+export interface ExampleOptions {
+  /** The same as in `DiffOptions`. */
+  responseSchema?: boolean;
+  /** The tool that plain arguments are for. A saved tool call names its tool itself. */
+  tool?: string;
+}
+
+export interface ExampleProblem {
+  /** Where in the example. Empty for the whole of it. */
+  path: string;
+  message: string;
+}
+
+/** How a real example compares with one version of a schema. */
+export interface ExampleFit {
+  problems: ExampleProblem[];
+  /** Fields the schema allows but does not describe, so the reader can ignore them. */
+  ignored: string[];
+  /** Missing required fields that have a default. JSON Schema leaves open who fills it in. */
+  defaulted: string[];
+  /** Schema keywords that we did not check. */
+  unchecked: string[];
+}
+
+/** The result of `checkExample`. */
+export type ExampleCheck =
+  | { status: 'cannot-check'; reason: string }
+  /** The example does not say which tool it is for. */
+  | { status: 'choose-tool'; tools: string[] }
+  | {
+    status: 'checked';
+    kind: 'call' | 'answer';
+    tool?: string;
+    /** The tools to choose from, when the example did not name one. */
+    tools?: string[];
+    /** Missing when that file does not have the tool or the schema. */
+    before?: ExampleFit;
+    after?: ExampleFit;
+  };
+
 /** One of the two compared files. */
 export type ToolListSide = 'baseline' | 'candidate';
 

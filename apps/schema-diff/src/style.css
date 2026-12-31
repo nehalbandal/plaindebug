@@ -656,3 +656,14 @@ footer { font-size: 11px; }
 .provider-findings code { color: #0f172a; font: 11px ui-monospace, monospace; }
 .provider-new { padding: 0 5px; border-radius: 4px; color: #92400e; background: #fef3c7; font-size: 11px; font-weight: 600; }
 .provider-content .provider-evidence { margin-top: 7px; color: #64748b; font-size: 11px; }
+.example-panel summary { width: fit-content; padding: 13px 18px; color: #0369a1; font-size: 13px; font-weight: 600; cursor: pointer; }
+.example-intro { max-width: 760px; margin: 0; padding: 0 18px 12px; color: #475569; font-size: 13px; line-height: 1.55; }
+.example-body { display: grid; gap: 10px; padding: 0 18px 15px; }
+.example-editor { min-height: 0; border-radius: 8px; }
+.editor-card.example-editor textarea { min-height: 130px; }
+.example-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.example-message { margin: 0; padding: 14px 18px; border-top: 1px solid #e2e8f0; color: #475569; font-size: 13px; }
+.example-problems h3 { margin: 10px 0 0; color: #0f172a; font-size: 12px; font-weight: 600; }
+.others-toggle { display: block; width: 100%; padding: 13px 18px; border: 0; color: #0369a1; background: #f8fafc; font-size: 13px; text-align: left; }
+.others-toggle:hover { background: #f1f5f9; }
+.others-toggle[aria-expanded='true'] { border-bottom: 1px solid #e2e8f0; }

@@ -173,7 +173,7 @@ function restrictionChange(
   return undefined;
 }
 
-const canonical = (value: JsonValue): string => JSON.stringify(value, (_key, child: JsonValue) =>
+export const canonical = (value: JsonValue): string => JSON.stringify(value, (_key, child: JsonValue) =>
   isRecord(child) ? Object.fromEntries(Object.entries(child).sort(([a], [b]) => (a < b ? -1 : 1))) : child);
 
 // What an anyOf/oneOf option is, ignoring the limits that may change between versions.
@@ -287,7 +287,7 @@ const isAnchorKey = (key: string, value: JsonValue) =>
   key === '$anchor' || (key === '$id' && typeof value === 'string' && value.startsWith('#'));
 
 // Turns a reference to a named anchor, such as "#User", into the pointer to where it is.
-function findAnchor(node: JsonValue, ref: string, parts: string[] = []): string | undefined {
+export function findAnchor(node: JsonValue, ref: string, parts: string[] = []): string | undefined {
   if (node === null || typeof node !== 'object' || isData(parts)) return undefined;
   if (isRecord(node) && parts[parts.length - 1] !== 'properties'
     && (node.$anchor === ref.slice(1) || node.$id === ref)) return toPointer(parts);
@@ -365,7 +365,7 @@ function joinAllOf(schema: { [key: string]: JsonValue }): { [key: string]: JsonV
   return joined;
 }
 
-function resolvePointer(root: JsonValue, ref: string): JsonValue | undefined {
+export function resolvePointer(root: JsonValue, ref: string): JsonValue | undefined {
   if (ref !== '#' && !ref.startsWith('#/')) return undefined;
   let node: JsonValue | undefined = root;
   for (const part of ref.split('/').slice(1)) {

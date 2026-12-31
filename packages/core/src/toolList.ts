@@ -9,7 +9,7 @@ const isRecord = (value: JsonValue | undefined): value is JsonObject =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 // A tool list is saved as a JSON-RPC response, as its result, or as a bare array.
-function findToolList(document: JsonValue): { tools: JsonValue[]; path: string; page?: JsonObject } | undefined {
+export function findToolList(document: JsonValue): { tools: JsonValue[]; path: string; page?: JsonObject } | undefined {
   // Named `tools` like in the diff, so that paths read the same in every format.
   if (Array.isArray(document)) return { tools: document, path: 'tools' };
   if (!isRecord(document)) return undefined;

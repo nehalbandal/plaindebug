@@ -14,11 +14,12 @@ import {
   type JsonValue,
   type McpVersion,
 } from '@plaindebug/core';
+import { ExamplePanel } from './ExamplePanel';
 import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
 import { TextChange } from './TextChange';
 import { WhatWeCheck } from './WhatWeCheck';
-import { baselineResponseSample, baselineSample, candidateResponseSample, candidateSample } from './samples';
+import { answerSample, baselineResponseSample, baselineSample, callSample, candidateResponseSample, candidateSample } from './samples';
 import responseWorkflow from './response-schema-gate.yml?raw';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
@@ -68,6 +69,8 @@ const responseSnippets = {
 export default function App() {
   const [baselineText, setBaselineText] = useState(pretty(baselineSample));
   const [candidateText, setCandidateText] = useState(pretty(candidateSample));
+  const [exampleText, setExampleText] = useState('');
+  const [othersOpen, setOthersOpen] = useState(false);
   const [filter, setFilter] = useState<Filter>('all');
   const [mcpVersion, setMcpVersion] = useState<McpVersion>('2025-11-25');
   const [plainSchemaIs, setPlainSchemaIs] = useState<'input' | 'response'>('input');
@@ -101,9 +104,15 @@ export default function App() {
 
   const baseline = useMemo(() => parseInput(baselineText), [baselineText]);
   const candidate = useMemo(() => parseInput(candidateText), [candidateText]);
+  const example = useMemo(() => exampleText.trim() ? parseInput(exampleText) : {}, [exampleText]);
   // A plain schema does not say what it is for, so then the user is asked.
   const schemaRole = findSchemaRole(baseline.value, candidate.value);
   const isResponse = schemaRole === 'response' || (schemaRole === 'unclear' && plainSchemaIs === 'response');
+  // Offered only beside the schemas that it belongs to.
+  const exampleSample = baselineText === pretty(baselineSample) && candidateText === pretty(candidateSample)
+    ? pretty(callSample)
+    : baselineText === pretty(baselineResponseSample) && candidateText === pretty(candidateResponseSample)
+      ? pretty(answerSample) : undefined;
   const automationSnippets = isResponse ? responseSnippets : toolSnippets;
   const changes = (baseline.value !== undefined && candidate.value !== undefined
     ? diffJson(baseline.value, candidate.value, { mcpVersion, responseSchema: isResponse })
@@ -223,6 +232,10 @@ export default function App() {
   };
   const canCompare = baseline.value !== undefined && candidate.value !== undefined;
   const othersCount = counts.additive + counts.metadata;
+  // Breaking changes are never folded away. The others are, when they would bury them.
+  const isFolded = filter === 'all' && counts.breaking > 0 && othersCount > 2;
+  const firstChanges = isFolded ? changes.filter(({ category }) => category === 'breaking') : visibleChanges;
+  const otherChanges = isFolded ? changes.filter(({ category }) => category !== 'breaking') : [];
 
   return (
     <main className="app-shell">
@@ -354,11 +367,13 @@ export default function App() {
             <button className="button button-muted" onClick={() => {
               setBaselineText(pretty(baselineSample));
               setCandidateText(pretty(candidateSample));
+              setExampleText('');
               setCopyMessage('');
             }}>Load tool sample</button>
             <button className="button button-muted" onClick={() => {
               setBaselineText(pretty(baselineResponseSample));
               setCandidateText(pretty(candidateResponseSample));
+              setExampleText('');
               setCopyMessage('');
             }}>Load response sample</button>
             <button className="button button-muted" onClick={() => {
@@ -439,6 +454,18 @@ export default function App() {
           </button>
         </div>
       </section>
+      {/* Without a change there is nothing to test, but a pasted example never disappears. */}
+      {((canCompare && changes.length > 0 && schemaRole !== 'other') || exampleText !== '') && (
+        <ExamplePanel
+          baseline={baseline.value}
+          candidate={candidate.value}
+          isResponse={isResponse}
+          text={exampleText}
+          example={example}
+          sample={exampleSample}
+          onChange={setExampleText}
+        />
+      )}
       {incompleteLists.length > 0 && (
         <p className="incomplete-note" role="status">
           <strong>
@@ -539,7 +566,21 @@ export default function App() {
               ? <div className="empty-state">
                 {changes.length ? 'No changes in this category.' : <>No semantic changes detected. <WhatWeCheck /></>}
               </div>
-              : visibleChanges.map((change) => <ChangeRow key={change.id} change={change} />)}
+              : firstChanges.map((change) => <ChangeRow key={change.id} change={change} />)}
+          {isFolded && (
+            <button
+              type="button"
+              className="others-toggle"
+              aria-expanded={othersOpen}
+              onClick={() => setOthersOpen(!othersOpen)}
+            >
+              {othersOpen ? 'Hide' : 'Show'} {othersCount} other changes that do not block ({[
+                counts.additive > 0 && `${counts.additive} additive`,
+                counts.metadata > 0 && `${counts.metadata} metadata`,
+              ].filter(Boolean).join(', ')})
+            </button>
+          )}
+          {othersOpen && otherChanges.map((change) => <ChangeRow key={change.id} change={change} />)}
         </div>
       </section>
 

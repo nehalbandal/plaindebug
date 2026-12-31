@@ -88,6 +88,15 @@ export const candidateSample = {
   },
 };
 
+// A call an AI made with the old tool, as MCP logs it.
+export const callSample = {
+  method: 'tools/call',
+  params: {
+    name: 'search_issues',
+    arguments: { query: 'login fails', state: 'open', page: 1 },
+  },
+};
+
 // The shape an AI must answer in when it sorts support messages, as OpenAI's response_format.
 const responseFormat = (properties: Record<string, object>) => ({
   response_format: {
@@ -116,3 +125,9 @@ export const candidateResponseSample = responseFormat({
   priority: { type: ['integer', 'null'], description: 'From 1 (low) to 5 (urgent). Use null when unsure.' },
   short_summary: { type: 'string', description: 'One sentence.' },
 });
+
+export const answerSample = {
+  category: 'billing',
+  priority: 4,
+  summary: 'Customer was charged twice.',
+};

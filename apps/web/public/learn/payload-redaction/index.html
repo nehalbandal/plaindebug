@@ -63,12 +63,17 @@
             <tr><th scope="col">Removed</th><th scope="col">Check for these yourself</th></tr>
           </thead>
           <tbody>
-            <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code>, <code>api_key</code>, <code>private_key</code> or <code>passphrase</code>, or ending in <code>_PASS</code></td><td>Other key names, such as <code>credential</code> or <code>session_id</code></td></tr>
+            <tr><td>Values under keys containing <code>password</code>, <code>secret</code>, <code>token</code>, <code>authorization</code>, <code>api_key</code>, <code>private_key</code> or <code>passphrase</code>, or ending in <code>_PASS</code></td><td>Other key names, such as <code>credential</code>, or <code>session_id</code> in a log</td></tr>
             <tr><td>Cookies, passwords in URLs, and lines such as <code>DB_PASS=…</code> inside a string</td><td>A password that is an ordinary word, such as "the password is sunshine"</td></tr>
+            <tr><td>Login codes and session IDs in web addresses. In a HAR file also in headers, forms and pages</td><td>Secrets in the path of an address, such as <code>/reset/a1b2c3</code></td></tr>
             <tr><td>Bearer tokens, JWTs, AWS access key IDs, Google API keys (<code>AIza…</code>), and current key formats from OpenAI, Anthropic, GitHub, GitLab, Slack, Stripe, Cloudflare, npm, Hugging Face, Groq, Pinecone, Perplexity and Telegram</td><td>Other providers' keys, and keys with no fixed prefix, such as AWS secret keys and older Cloudflare tokens</td></tr>
             <tr><td>Email addresses, IP (v4) addresses, UUIDs, phone numbers, US social security numbers, and the user name in folder paths such as <code>/home/maya</code></td><td>Names anywhere else, street addresses, account numbers, private business text</td></tr>
           </tbody>
         </table>
+
+        <h2 id="har-files">Be careful with HAR files</h2>
+        <p>A HAR file is a recording of everything your browser sent and received. Support teams often ask for one. It can hold enough to log in as you: in 2023, attackers used HAR files from Okta's support system to <a href="https://sec.okta.com/articles/2023/11/unauthorized-access-oktas-support-case-management-system-root-cause/">take over the sessions of five customers</a>.</p>
+        <p>The <a href="/redact/">Redactor</a> hides the login codes, session IDs and company logins (SAML) in it. Some answers are saved as base64, which looks like random letters but can hold your email. It opens and cleans those, and takes out pictures and other content it can't check.</p>
 
         <h2>Share it safely</h2>
         <ol class="stages">
@@ -86,7 +91,7 @@
             <p>Look for names, addresses, session IDs and anything only your team should know. Replace them with made-up values that keep the same shape, so the bug still reproduces.</p>
           </li>
         </ol>
-        <p>It reads JSON, AI session files (JSON Lines) and plain text logs. The same value always gets the same label, such as <code>[EMAIL_1]</code>, so others can still follow who did what. In plain text it may miss a secret whose name is on another line.</p>
+        <p>It reads JSON, AI session files (JSON Lines), HAR files and plain text logs. The same value always gets the same label, such as <code>[EMAIL_1]</code>, so others can still follow who did what. In plain text it may miss a secret whose name is on another line.</p>
 
         <h2>If a secret already got out</h2>
         <p>Deleting the message isn't enough, because someone or something may have copied it. Revoke the key, issue a new one, and check its usage for calls you don't recognise.</p>

@@ -1,3 +1,4 @@
+import { cleanHar, isHar } from './har.ts';
 import { createLabeler, createLabelRedactor } from './redaction.ts';
 import type { CleanedText, HiddenGroup, JsonValue, RedactionOptions } from './types.ts';
 
@@ -26,7 +27,7 @@ const write = (value: JsonValue, indent?: number) =>
 const isContainer = (value: JsonValue | undefined) => value !== null && typeof value === 'object';
 
 /**
- * Hides secrets in a JSON document, a JSON Lines file or a plain text log. The same value always
+ * Hides secrets in a JSON document, a HAR file, a JSON Lines file or a plain text log. The same value always
  * gets the same label, such as `[EMAIL_1]`, so that a reader can still follow it.
  */
 export function cleanText(source: string, options: RedactionOptions = { includePii: true }): CleanedText {
@@ -35,6 +36,9 @@ export function cleanText(source: string, options: RedactionOptions = { includeP
   const redactor = createLabelRedactor(label, options);
 
   const whole = parse(input);
+  if (whole !== undefined && isHar(whole)) {
+    return report('har', write(redactor.json(cleanHar(whole, { label, redact: redactor.text })), 2), issued);
+  }
   if (whole !== undefined) {
     return report('json', write(redactor.json(whole), 2), issued);
   }

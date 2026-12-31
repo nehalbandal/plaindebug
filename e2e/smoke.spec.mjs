@@ -222,6 +222,10 @@ test('redactor cleans the examples and follows the personal data switch', async 
   await expect(cleaned).toContainText('Why can [EMAIL_2] not log in?');
   await page.getByRole('button', { name: 'Server log' }).click();
   await expect(cleaned).toContainText('/home/[USER_1]/support-bot');
+  await page.getByRole('button', { name: 'HAR file' }).click();
+  await expect(page.getByText('read as a HAR file.')).toBeVisible();
+  await expect(cleaned).toContainText('callback?code=[SECRET_1]&state=[SECRET_2]');
+  await page.getByRole('button', { name: 'Server log' }).click();
   await page.getByRole('checkbox').uncheck();
   await expect(cleaned).toContainText('user=sam.okafor@example.com');
   await expect(cleaned).toContainText('refused key [API_KEY_1]');

@@ -99,7 +99,7 @@ export default function App() {
 
       <section className="intro">
         <h1>Redactor</h1>
-        <p>Hide secrets and personal data in a log, AI session file or JSON before you share it.</p>
+        <p>Hide secrets and personal data in a log, AI session file, HAR file or JSON before you share it.</p>
         <p className="trust-line">Runs in this tab. Nothing is uploaded. Verify in DevTools → Network.</p>
         <div className="examples" role="group" aria-label="Examples">
           <span>Try an example:</span>
@@ -147,8 +147,8 @@ export default function App() {
             </p>
           )}
           <textarea
-            aria-label="Paste a log, session file or JSON"
-            placeholder={isLarge ? 'Paste something else to replace it' : 'Paste a log, session file or JSON, or drop a file here'}
+            aria-label="Paste a log, session file, HAR file or JSON"
+            placeholder={isLarge ? 'Paste something else to replace it' : 'Paste a log, session file, HAR file or JSON, or drop a file here'}
             value={isLarge ? '' : source}
             rows={isLarge ? 4 : 20}
             spellCheck={false}

@@ -80,7 +80,8 @@ docker logs my-app 2>&1 | npx plaindebug-diff redact -
 npx plaindebug-diff redact --secrets-only server.log
 ```
 
-- It reads JSON, JSON Lines (one record per line, as AI session files use) and plain text logs.
+- It reads JSON, JSON Lines (one record per line, as AI session files use), HAR files (browser recordings) and plain text logs.
+- In a HAR file it also hides login codes, session IDs and SAML data, opens base64 answers, and takes out pictures and other content it cannot check. [Why this matters](https://github.com/nehalbandal/plaindebug/blob/master/docs/problems/har-files.md).
 - The same value always gets the same label, such as `[EMAIL_1]`, so a reader can still follow what happened.
 - Your file is not changed. The cleaned text goes to stdout, or to the `--out` file. A report of what was hidden, and on which lines, goes to stderr.
 - In Windows PowerShell, use `--out` rather than `>`, which can damage letters such as `é`.

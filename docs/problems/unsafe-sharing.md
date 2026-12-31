@@ -21,12 +21,13 @@ A real recording contains real things: access keys (passwords for programs), cus
 It replaces what it recognises with a label, such as `[EMAIL_1]`:
 
 - values with a telling name, such as `password` or `api_key`, also in a sentence such as "password is test@1234"
+- login codes and session IDs in web addresses, such as `?code=…`
 - keys in the known formats of common services, such as GitHub, Slack and Stripe
 - personal details such as emails, phone numbers, IP addresses, and the user name in a folder path such as `C:\Users\maya`
 
 The same value always gets the same label. So a reader can see that two lines are about the same person, without learning who it is.
 
-It reads one JSON document, a session file with one record per line (JSON Lines), or a plain text log. It says what kind of thing was hidden and on which lines, so you know where to look. Schema Diff and its reports use `[REDACTED]` instead of numbered labels.
+It reads one JSON document, a session file with one record per line (JSON Lines), a browser recording ([HAR file](har-files.md)), or a plain text log. It says what kind of thing was hidden and on which lines, so you know where to look. Schema Diff and its reports use `[REDACTED]` instead of numbered labels.
 
 It runs in your browser, or in your terminal with `npx @plaindebug/cli redact <file>`, so the data is never uploaded.
 

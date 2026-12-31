@@ -4,7 +4,7 @@ import type { CleanedText } from '@plaindebug/core';
 export const maxEditorLength = 1_000_000;
 export const maxFileBytes = 50_000_000;
 
-const extensions: Record<CleanedText['format'], string> = { json: 'json', jsonl: 'jsonl', text: 'log' };
+const extensions: Record<CleanedText['format'], string> = { json: 'json', jsonl: 'jsonl', har: 'har', text: 'log' };
 
 export function cleanedFileName(name: string | undefined, format: CleanedText['format']): string {
   if (!name) return `cleaned.${extensions[format]}`;

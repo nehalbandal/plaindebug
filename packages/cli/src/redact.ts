@@ -5,8 +5,8 @@ import { fail, messageOf, readText, writeOutput } from './io.ts';
 
 const usage = `Usage: plaindebug-diff redact [options] <file|->
 
-Hide secrets and personal data in a log, an AI session file (JSON Lines) or JSON, so that
-you can share it. The same value always gets the same label, such as [EMAIL_1]. The cleaned
+Hide secrets and personal data in a log, an AI session file (JSON Lines), a HAR file or JSON,
+so that you can share it. The same value always gets the same label, such as [EMAIL_1]. The cleaned
 text goes to stdout, and a report of what was hidden goes to stderr. Your file is not changed.
 
 Options:
@@ -18,6 +18,7 @@ Use '-' to read from stdin. It can miss secrets: read the result before you shar
 
 const formatNotes: Record<CleanedText['format'], string> = {
   json: 'read as JSON.',
+  har: 'read as a HAR file. Pictures and other content that cannot be checked are always taken out.',
   jsonl: 'read as JSON Lines.',
   text: 'read as plain text. A secret may be missed when its name is on another line.',
 };
@@ -83,7 +84,7 @@ export function runRedact(args: string[]): number {
   const includePii = !values['secrets-only'];
   const cleaned = cleanText(input.text, { includePii });
   // A JSON document is written anew, without a line end. Other text keeps its own.
-  const writeError = writeOutput(cleaned.format === 'json' ? `${cleaned.text}\n` : cleaned.text, values.out);
+  const writeError = writeOutput(cleaned.format === 'json' || cleaned.format === 'har' ? `${cleaned.text}\n` : cleaned.text, values.out);
   if (writeError) return fail(writeError);
   process.stderr.write(`${formatReport(cleaned, includePii)}\n`);
   return 0;

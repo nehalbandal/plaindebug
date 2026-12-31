@@ -137,7 +137,9 @@ export type RedactionCategory =
   | 'UUID'
   | 'US SSN'
   | 'User name'
-  | 'Phone number';
+  | 'Phone number'
+  /** A picture or other content in a HAR file, taken out because we cannot look inside. */
+  | 'Unreadable content';
 
 export interface RedactionHit {
   category: RedactionCategory;
@@ -157,7 +159,7 @@ export interface HiddenGroup {
 
 export interface CleanedText {
   /** `text` when at least one line is not JSON. Secrets are then harder to recognise by name. */
-  format: 'json' | 'jsonl' | 'text';
+  format: 'json' | 'jsonl' | 'har' | 'text';
   text: string;
   lineCount: number;
   count: number;

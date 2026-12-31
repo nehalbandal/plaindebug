@@ -87,3 +87,32 @@ export const candidateSample = {
     ],
   },
 };
+
+// The shape an AI must answer in when it sorts support messages, as OpenAI's response_format.
+const responseFormat = (properties: Record<string, object>) => ({
+  response_format: {
+    type: 'json_schema',
+    json_schema: {
+      name: 'support_ticket',
+      strict: true,
+      schema: {
+        type: 'object',
+        properties,
+        required: Object.keys(properties),
+        additionalProperties: false,
+      },
+    },
+  },
+});
+
+export const baselineResponseSample = responseFormat({
+  category: { type: 'string', enum: ['billing', 'bug', 'question'] },
+  priority: { type: 'integer', description: 'From 1 (low) to 5 (urgent).' },
+  summary: { type: 'string', description: 'One sentence.' },
+});
+
+export const candidateResponseSample = responseFormat({
+  category: { type: 'string', enum: ['billing', 'bug', 'question', 'refund'] },
+  priority: { type: ['integer', 'null'], description: 'From 1 (low) to 5 (urgent). Use null when unsure.' },
+  short_summary: { type: 'string', description: 'One sentence.' },
+});

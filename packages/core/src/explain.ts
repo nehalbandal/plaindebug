@@ -6,6 +6,8 @@ const stillAccepted = 'Calls that worked before are still accepted.';
 const unexpectedResult = 'Code that reads the result may get something it does not expect.';
 const narrowerResult = 'Results are more limited than before, so code that reads them should still work.';
 
+const wording = /^(Description changed|Key (added|removed): description$)/;
+
 // Matched against the start of the title, which analysis.ts writes. The first match wins.
 const byTitle: [title: RegExp, input: string, output?: string][] = [
   [/^Tool removed/, 'Calls to this tool will fail.'],
@@ -15,6 +17,10 @@ const byTitle: [title: RegExp, input: string, output?: string][] = [
   [/^Tool no longer idempotent/, 'An app may still retry this tool after a failure, and so do the same thing twice.'],
   [/^Tool now claims to be idempotent/, 'Apps may now retry this tool by themselves. Check that repeating a call is safe.'],
   [/^Tool now claims/, 'Apps may now run this tool without asking first. Check that the claim is true.'],
+  [/^Response schema removed/, 'Nothing tells the AI any more what shape to answer in, so code that reads the answer can fail.'],
+  [/^Response schema added/, 'The AI must now answer in this shape. Check that the code reading the answer expects it.'],
+  [/^Schema no longer enforced/, 'Without strict: true, the AI may answer in a different shape than the schema says.'],
+  [/^Schema now enforced/, 'With strict: true, the AI is held to the schema.'],
   [/^Input schema removed/, 'Nothing says any more what to send to this tool.'],
   [/^Output schema removed/, 'Nothing says any more what this tool returns.'],
   [/^Input schema without/, 'Apps can reject the whole tool list, not only this tool. MCP requires type: "object" at the top level.'],
@@ -38,7 +44,7 @@ const byTitle: [title: RegExp, input: string, output?: string][] = [
   [/^Output (type|option)/, unexpectedResult],
   [/^(Accepted (type|option)s? (narrowed|restricted|removed)|Allowed values restricted|Limit (added|tightened))/, canBeRejected, narrowerResult],
   [/^(Accepted (type|option)|Allowed values|Limit)/, stillAccepted, unexpectedResult],
-  [/^(Description changed|Key (added|removed): description$)/, 'An AI reads this text to decide when and how to use the tool.'],
+  [wording, 'An AI reads this text to decide when and how to use the tool.'],
 ];
 
 const byCategory: Record<ChangeCategory, string> = {
@@ -51,6 +57,9 @@ const byCategory: Record<ChangeCategory, string> = {
 export function explainChange(change: DiffChange): string {
   const match = byTitle.find(([title]) => title.test(change.title));
   if (!match) return byCategory[change.category];
-  const [, input, output] = match;
+  const [title, input, output] = match;
+  if (title === wording && /^response(Schema|Format)\b/.test(change.path)) {
+    return 'The AI reads this text to decide what to write in its answer.';
+  }
   return output && isOutputPath(change.path.split('.')) ? output : input;
 }

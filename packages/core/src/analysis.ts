@@ -1,4 +1,5 @@
 import { hasSensitiveKey } from './redaction.ts';
+import { findResponseSchemas, type ResponsePair } from './responseSchema.ts';
 import { findRejectedSchemas } from './toolList.ts';
 import type { DiffChange, DiffOptions, JsonValue } from './types.ts';
 
@@ -33,8 +34,12 @@ export function isToolArray(path: string[], oldValue: JsonValue[], newValue: Jso
 }
 
 // Inputs break callers when they accept less; outputs break readers when they guarantee less.
+// Response schemas are compared under this name, whatever the file calls them.
+const responseRoot = 'responseSchema';
+const isResponsePath = (path: string[]) => path[0] === responseRoot;
+
 export function isOutputPath(path: string[]) {
-  return path.some((part, index) =>
+  return isResponsePath(path) || path.some((part, index) =>
     part === 'outputSchema' && path[index - 1] !== 'properties' && path[index - 1] !== 'tools');
 }
 
@@ -469,6 +474,12 @@ function compareArray(
     const newItems = new Set(newValue.map(stableString));
     for (const item of oldValue) {
       if (!newItems.has(stableString(item))) {
+        // Providers want every field listed as required, so a removed field would count twice.
+        if (
+          key === 'required' && isResponsePath(path)
+          && oldPropertyNames?.has(String(item))
+          && newProperties !== undefined && !Object.hasOwn(newProperties, String(item))
+        ) continue;
         changes.push({
           id: `${displayPath(path)}:removed:${stableString(item)}`,
           category: (key === 'required') === isOutput ? 'breaking' : 'additive',
@@ -716,7 +727,9 @@ function compareValue(
       ? new Set(Object.keys(oldValue.properties))
       : new Set<string>();
     const newSchemaProperties = isRecord(newValue.properties) ? newValue.properties : {};
-    const rejectsNew = rejectsNewFields(oldValue);
+    // Providers require "additionalProperties": false in every response schema, so there it does
+    // not show that the code reading the answer refuses new fields.
+    const rejectsNew = !isResponsePath(path) && rejectsNewFields(oldValue);
     if (!parentIsProperties && !isOutputPath(path)) {
       compareDefaults(oldValue, newValue, path, changes);
     }
@@ -812,9 +825,41 @@ function compareValue(
   });
 }
 
+function compareResponses({ before, after }: ResponsePair, changes: DiffChange[]) {
+  if (before?.rest && after?.rest) compareValue(expandRefs(before.rest), expandRefs(after.rest), [], changes);
+  if (!before || !after) {
+    changes.push({
+      id: `${responseRoot}:${after ? 'added' : 'removed'}`,
+      category: after ? 'additive' : 'breaking',
+      path: responseRoot,
+      title: after ? 'Response schema added' : 'Response schema removed',
+      ...(before ? { before: before.schema } : {}),
+      ...(after ? { after: after.schema } : {}),
+    });
+    return;
+  }
+  compareValue(expandSchema(before.schema), expandSchema(after.schema), [responseRoot], changes);
+  // A plain schema has no notes, which does not mean that they were removed.
+  if (Object.keys(before.notes).length && Object.keys(after.notes).length) {
+    compareValue(before.notes, after.notes, ['responseFormat'], changes);
+  }
+  if (before.strict !== undefined && after.strict !== undefined && before.strict !== after.strict) {
+    changes.push({
+      id: 'responseFormat.strict',
+      category: after.strict ? 'additive' : 'breaking',
+      path: 'responseFormat.strict',
+      title: after.strict ? 'Schema now enforced' : 'Schema no longer enforced',
+      before: before.strict,
+      after: after.strict,
+    });
+  }
+}
+
 export function diffJson(oldValue: JsonValue, newValue: JsonValue, options: DiffOptions = {}): DiffChange[] {
   const changes: DiffChange[] = [];
-  compareValue(expandRefs(oldValue), expandRefs(newValue), [], changes);
+  const responses = findResponseSchemas(oldValue, newValue, options.responseSchema);
+  if (responses) compareResponses(responses, changes);
+  else compareValue(expandRefs(oldValue), expandRefs(newValue), [], changes);
   const rejected = findRejectedSchemas(oldValue, newValue, options.mcpVersion);
   // These replace the plain change to the same `type`.
   const paths = new Set(rejected.map(({ path }) => path));

@@ -18,9 +18,11 @@ Someone improves the form. They rename a box, make an optional box required, or 
 
 **One bad form can hide all the others.** Many apps read the whole tool list at once. If one tool describes its boxes or its answer in a way the app does not accept, the app [refuses the entire list](https://github.com/jholze/omnigent/issues/277), so every tool disappears.
 
+**It also happens to answers.** Many apps ask an AI to answer by filling in a fixed form, so that their code can read the answer. If someone renames a box on that form, or lets the AI leave one empty, the code that reads it can fail. This form is called a response schema.
+
 ## What PlainDebug does
 
-It compares the old and new versions of the tool list and sorts every change:
+It compares the old and new versions of the tool list, or of a response schema, and sorts every change:
 
 - **Breaking:** apps that worked yesterday can fail. This fails the pull request check.
 - **Additive:** something new is offered or allowed.

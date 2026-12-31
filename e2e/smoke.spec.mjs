@@ -101,6 +101,24 @@ test('schema diff asks for the MCP version only when it matters', async ({ page 
   await expect(page.getByText('1 breaking change')).toBeVisible();
 });
 
+test('schema diff judges a response schema by what the answer guarantees', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  const role = page.getByLabel('This schema describes');
+  await expect(role).toBeHidden();
+  await page.getByRole('button', { name: 'Load response sample' }).click();
+  await expect(page.getByText('Judged as a response schema')).toBeVisible();
+  await expect(page.getByText('2 breaking changes')).toBeVisible();
+  await expect(role).toBeHidden();
+
+  // A plain schema does not say what it is for.
+  const schema = (required) => JSON.stringify({ type: 'object', properties: { note: { type: 'string' } }, required });
+  await page.getByLabel('Paste the OLD tools/list response').fill(schema(['note']));
+  await page.getByLabel('Paste the NEW tools/list response').fill(schema([]));
+  await expect(page.getByText('0 breaking changes')).toBeVisible();
+  await role.selectOption('what an AI answers with');
+  await expect(page.getByText('1 breaking change')).toBeVisible();
+});
+
 test('schema diff shows a message hidden in the sample', async ({ page }) => {
   await page.goto('/schema-diff/');
   await page.getByRole('link', { name: 'hidden characters in 1 place' }).click();

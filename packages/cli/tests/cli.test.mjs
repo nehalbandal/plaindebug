@@ -402,3 +402,31 @@ test('redact refuses wrong usage with exit code 2 and no output', (t) => {
   assert.equal(readFileSync(baselinePath, 'utf8'), '{"a":1}');
   assert.match(runCli(['redact', '--help']).stdout, /plaindebug-diff redact \[options\] <file\|->/);
 });
+
+test('judges plain schemas as response schemas only with --response-schema', (t) => {
+  const schema = (required) => ({ type: 'object', properties: { note: { type: 'string' } }, required });
+  const { baselinePath, candidatePath } = createFixtures(t, schema(['note']), schema([]));
+
+  const asInput = runCli([baselinePath, candidatePath]);
+  assert.equal(asInput.status, 0);
+  assert.match(asInput.stderr, /add --response-schema/);
+
+  const asResponse = runCli(['--response-schema', '--format', 'json', baselinePath, candidatePath]);
+  assert.equal(asResponse.status, 1);
+  assert.equal(asResponse.stderr, '');
+  assert.equal(JSON.parse(asResponse.stdout).responseSchema, true);
+});
+
+test('recognises a request format without the option, and rejects the option for tools', (t) => {
+  const request = (type) => ({
+    response_format: { type: 'json_schema', json_schema: { name: 'a', strict: true, schema: { type: 'object', properties: { n: { type } } } } },
+  });
+  const requests = createFixtures(t, request('string'), request('integer'));
+  const result = runCli([requests.baselinePath, requests.candidatePath]);
+  assert.equal(result.status, 1);
+  assert.equal(result.stderr, '');
+  assert.match(result.stdout, /Judged as:/);
+
+  const tools = createFixtures(t, response([]), response([]));
+  assert.equal(runCli(['--response-schema', tools.baselinePath, tools.candidatePath]).status, 2);
+});

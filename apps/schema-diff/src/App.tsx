@@ -5,6 +5,7 @@ import {
   diffJson,
   explainChange,
   findIncompleteLists,
+  findSchemaRole,
   formatMarkdownSummary,
   redactJson,
   revealHidden,
@@ -17,7 +18,7 @@ import { HiddenCharactersPanel } from './HiddenCharactersPanel';
 import { ProviderWarnings } from './ProviderWarnings';
 import { TextChange } from './TextChange';
 import { WhatWeCheck } from './WhatWeCheck';
-import { baselineSample, candidateSample } from './samples';
+import { baselineResponseSample, baselineSample, candidateResponseSample, candidateSample } from './samples';
 import workflowTemplate from '../../../.github/workflows/mcp-contract-gate.yml?raw';
 
 type ParsedInput = { value?: JsonValue; error?: string };
@@ -62,6 +63,7 @@ export default function App() {
   const [candidateText, setCandidateText] = useState(pretty(candidateSample));
   const [filter, setFilter] = useState<Filter>('all');
   const [mcpVersion, setMcpVersion] = useState<McpVersion>('2025-11-25');
+  const [plainSchemaIs, setPlainSchemaIs] = useState<'input' | 'response'>('input');
   const [includePii, setIncludePii] = useState(true);
   const [copyMessage, setCopyMessage] = useState('');
   const [automationOpen, setAutomationOpen] = useState(false);
@@ -92,8 +94,11 @@ export default function App() {
 
   const baseline = useMemo(() => parseInput(baselineText), [baselineText]);
   const candidate = useMemo(() => parseInput(candidateText), [candidateText]);
+  // A plain schema does not say what it is for, so then the user is asked.
+  const schemaRole = findSchemaRole(baseline.value, candidate.value);
+  const isResponse = schemaRole === 'response' || (schemaRole === 'unclear' && plainSchemaIs === 'response');
   const changes = (baseline.value !== undefined && candidate.value !== undefined
-    ? diffJson(baseline.value, candidate.value, { mcpVersion })
+    ? diffJson(baseline.value, candidate.value, { mcpVersion, responseSchema: isResponse })
     : []).sort((left, right) => {
       const priority: Record<ChangeCategory, number> = {
         breaking: 0,
@@ -321,7 +326,7 @@ export default function App() {
           <p className="eyebrow">MCP CONTRACT INSPECTOR</p>
           <h1>Schema Diff <span>&amp; Redactor</span></h1>
           <p className="intro-copy">
-            Compare tool contracts, catch breaking changes, and safely share redacted JSON.
+            Compare tool contracts and AI response schemas, catch breaking changes, and safely share redacted JSON.
           </p>
           <p className="trust-line">Runs in this tab. Nothing is uploaded. Verify in DevTools → Network.</p>
         </div>
@@ -344,6 +349,11 @@ export default function App() {
               setCopyMessage('');
             }}>Load sample</button>
             <button className="button button-muted" onClick={() => {
+              setBaselineText(pretty(baselineResponseSample));
+              setCandidateText(pretty(candidateResponseSample));
+              setCopyMessage('');
+            }}>Load response sample</button>
+            <button className="button button-muted" onClick={() => {
               setBaselineText(candidateText);
               setCandidateText(baselineText);
             }}>⇄ Swap</button>
@@ -355,7 +365,7 @@ export default function App() {
         <Editor
           title="Baseline / Old"
           label="Paste the OLD tools/list response"
-          placeholder="Paste the OLD tools/list response"
+          placeholder="Paste the OLD tools/list response, or a response schema"
           value={baselineText}
           error={baseline.error}
           onChange={setBaselineText}
@@ -363,7 +373,7 @@ export default function App() {
         <Editor
           title="Candidate / New"
           label="Paste the NEW tools/list response"
-          placeholder="Paste the NEW tools/list response"
+          placeholder="Paste the NEW tools/list response, or a response schema"
           value={candidateText}
           error={candidate.error}
           onChange={setCandidateText}
@@ -387,7 +397,8 @@ export default function App() {
           )}
         </p>
         <div className="verdict-actions">
-          {canCompare && (
+          {/* The snippets are for tool lists, and need no option there. */}
+          {canCompare && !isResponse && (
             <button
               type="button"
               className="automation-result-link"
@@ -410,6 +421,7 @@ export default function App() {
                 providerWarnings,
                 incompleteLists,
                 mcpVersion: versionMatters ? mcpVersion : undefined,
+                responseSchema: isResponse,
               });
               void copyText(markdown, 'Markdown summary copied with sensitive patterns redacted.');
             }}
@@ -470,6 +482,18 @@ export default function App() {
               <WhatWeCheck />
             </div>
           </div>
+          {canCompare && schemaRole === 'unclear' && (
+            <label className="version-choice">
+              This schema describes
+              <select value={plainSchemaIs} onChange={(event) => setPlainSchemaIs(event.target.value as 'input' | 'response')}>
+                <option value="input">what an AI sends to a tool</option>
+                <option value="response">what an AI answers with</option>
+              </select>
+            </label>
+          )}
+          {canCompare && schemaRole === 'response' && (
+            <p className="version-choice">Judged as a response schema: the shape an AI must answer in.</p>
+          )}
           {versionMatters && (
             <label className="version-choice">
               Oldest MCP version your users' apps support

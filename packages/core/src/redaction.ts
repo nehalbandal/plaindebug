@@ -48,6 +48,16 @@ const envLinePattern = /^([ \t]*(?:export[ \t]+)?)([A-Z][A-Z0-9_]*)(=|:[ \t]+)([
 const assignmentPattern = new RegExp(String.raw`(?<![\w.-])()([\w.-]+)(=)(?!=)(?:${quotedOrRestOfLine}|${unquoted})`, 'g');
 const quotedKeyPattern = new RegExp(String.raw`(\\{0,7}["'])([\w.-]+)(\1\s*:\s*)(?:${quotedOrRestOfLine}|-?\d[\d.]*)`, 'g');
 
+// A secret in a sentence or in YAML: "the password for maya is hunter2", "client_secret: a1b2c3d4".
+const sentencePattern = new RegExp([
+  String.raw`((?:(?<![\w-])|(?<=\\[nrt]))[\w-]{0,40}?(password|passwd|passphrase|passcode|pwd|(?:api|access|secret|private)[ _-]?key|secret|token)`,
+  String.raw`(?:[ \t]+(?:for|of)(?:[ \t]+[^\s:]{1,60}){1,4}?)?`,
+  String.raw`(?:[ \t]+(?:is|was)(?:[ \t]+(?:now|set[ \t]+to))?[ \t]*:?|[ \t]*[:=])[ \t]*)`,
+  String.raw`(?:(\\{0,7}["'\x60])((?:(?!\3)[^\\\r\n]){1,200})\3|(${unquoted}))`,
+].join(''), 'gi');
+// What often follows these words without being a secret: "8-character", "base64", "$PASSWORD", "getToken()".
+const notSecretPattern = /^(?:\d+-[a-z]+|\d+(?:st|nd|rd|th|bits?|bytes?|chars?|ms|s|min|h|d|days?)|(?:base64|sha-?\d|md5|utf-?\d|oauth|argon2|hs\d|rs\d|es\d|x\.?509|v\d).*|\$\{?\w+\}?|%.*|[{<[(*].*|.*\(.*|(?:https?|file):.*|(?:process|os|env|self|this|config)\..*)$/i;
+
 // Keys that vendors mark with a fixed prefix. Each needs a long random part after the prefix,
 // so names such as "npm_config_registry" stay readable. Prefixes are case-sensitive.
 const vendorKeyFormats = [
@@ -217,6 +227,44 @@ function maskAssignedValue(key: string, raw: string, tally: Tally) {
   return quoted ? quoted[1] + masked + raw.slice(quoted[1].length + value.length) : masked;
 }
 
+// Most words after "password is" are not a password: "required", "case-sensitive". So a value
+// must look like one. That misses a password that is an ordinary word.
+function looksSecret(name: string, value: string, isQuoted: boolean, rest: string) {
+  const isPassword = /^(?:pass|pwd)/i.test(name);
+  if (!/[a-z\d]/i.test(value) || notSecretPattern.test(value)) return false;
+  // PWD is also the current folder.
+  if (/^pwd$/i.test(name) && /^(?:[\\/~.]|[a-z]:)/i.test(value)) return false;
+  if (isPassword && isQuoted) return !jsonSchemaTypePattern.test(value) && !/\s/.test(value);
+  // "password is 1234", but not "password is 1234 characters long".
+  if (/^\d+$/.test(value)) return isPassword && value.length >= 4 && !/^[ \t]+(?:char|digit|letter|byte|bit|day|time)/i.test(rest);
+  const hasDigit = /\d/.test(value) && /[^\d.,:%-]/.test(value);
+  if (isPassword) return hasDigit || /[a-z\d][@#$%^&*!+=]+[a-z\d]/i.test(value);
+  return hasDigit && value.length >= 8 && !/\s/.test(value);
+}
+
+// A loop, because a pattern for this is slow on long runs of the same character.
+function trimEnd(text: string, characters: string) {
+  let end = text.length;
+  while (end > 0 && characters.includes(text[end - 1])) end -= 1;
+  return text.slice(0, end);
+}
+
+function maskSentence(text: string, tally: Tally) {
+  return text.replace(sentencePattern, (
+    match: string, before: string, name: string, quote: string | undefined,
+    quoted: string | undefined, plain: string | undefined, offset: number,
+  ) => {
+    // The end of a sentence is not part of the value.
+    const value = quoted ?? trimEnd(plain ?? '', '.,;:!?)]}');
+    if (!value || isMasked(value)) return match;
+    if (!looksSecret(name, value, quoted !== undefined, text.slice(offset + match.length))) return match;
+    const start = before.length + (quote?.length ?? 0);
+    // "!" and "?" can belong to a password, so hide them with it.
+    const length = quoted === undefined ? trimEnd(plain ?? '', '.,;:)]}').length : value.length;
+    return match.slice(0, start) + mask(tally, 'Sensitive field', match.slice(start, start + length)) + match.slice(start + length);
+  });
+}
+
 // Finds secrets by the name next to them: headers, URLs, KEY=value and embedded JSON.
 function redactNamedSecrets(text: string, tally: Tally) {
   const maskAssignment = (match: string, before: string, key: string, separator: string) => {
@@ -224,7 +272,7 @@ function redactNamedSecrets(text: string, tally: Tally) {
     return prefix + maskAssignedValue(key, match.slice(prefix.length), tally);
   };
 
-  return text
+  const named = text
     .replace(privateKeyPattern, (key: string) => mask(tally, 'Private key', key))
     .replace(cookieHeaderPattern, (match, header: string) => header + mask(tally, 'Cookie', match.slice(header.length)))
     .replace(urlPasswordPattern, (match, before: string, password: string) =>
@@ -237,6 +285,7 @@ function redactNamedSecrets(text: string, tally: Tally) {
     .replace(envLinePattern, maskAssignment)
     .replace(assignmentPattern, maskAssignment)
     .replace(quotedKeyPattern, maskAssignment);
+  return maskSentence(named, tally);
 }
 
 function redactString(value: string, patterns: typeof credentialPatterns, tally: Tally) {

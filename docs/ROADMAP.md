@@ -45,6 +45,7 @@ Merging to `master` deploys the website, but the CLI changes only when a new ver
 Since 0.5.0:
 
 - `checkExample` in `@plaindebug/core`, which the website uses. The CLI does not use it, so it is no reason for a release.
+- Fixed in `redact`: a password, key or token in a sentence, such as "password is test@1234", was not hidden. A password that is an ordinary word is still missed.
 
 ## Split on the next big edit
 

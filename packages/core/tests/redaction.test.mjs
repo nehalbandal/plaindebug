@@ -410,3 +410,31 @@ test('leaves shared accounts, web addresses and stand-ins alone', () => {
     '-rw-r--r-- 1 root root 20 a', '-rw-r--r-- 1 1000 1000 20 a',
   ]) assert.equal(redactText(text).value, text);
 });
+
+test('hides a secret in a sentence or in YAML', () => {
+  const cases = [
+    ['Search query. user id is 123 and password is test@1234', 'Search query. user id is 123 and password is [REDACTED]'],
+    ['The password for maya is hunter2.', 'The password for maya is [REDACTED].'],
+    ['Password was Tr0ub4dor&3, please change it', 'Password was [REDACTED], please change it'],
+    ['my pwd is: Tr@vel!', 'my pwd is: [REDACTED]'],
+    ['password is now "sunshine"', 'password is now "[REDACTED]"'],
+    ['passcode is 482913', 'passcode is [REDACTED]'],
+    ['db_password: hunter2', 'db_password: [REDACTED]'],
+    ['client_secret: a1b2c3d4e5', 'client_secret: [REDACTED]'],
+    ['The API key is 9f8e7d6c5b', 'The API key is [REDACTED]'],
+    ['first\\npassword is test@1234\\nnext', 'first\\npassword is [REDACTED]\\nnext'],
+  ];
+  for (const [text, expected] of cases) assert.equal(redactText(text).value, expected);
+});
+
+test('keeps ordinary sentences about passwords and tokens', () => {
+  const kept = [
+    'password is required', 'Password is incorrect.', 'password: must be 8 characters', 'password is case-sensitive',
+    'password is 12 characters long', 'password is 1024 characters long', 'password is an 8-character code',
+    'password is base64-encoded', 'token is sha256 hashed', 'password: $DB_PASSWORD', 'password: ${PASS1}',
+    'password: <your-password1>', 'password: "string"', 'password: process.env.PASS1', 'token: getToken2()',
+    'password: https://example.com/reset1', "PWD: '/srv/app2'", 'PWD: C:/work2', 'Unexpected token: }', 'token: 4096', 'total tokens: 12345',
+    'The token is expired', 'password reset: step 2', 'password is [SECRET_1]', 'secret is out',
+  ];
+  for (const text of kept) assert.equal(redactText(text).value, text);
+});

@@ -20,7 +20,7 @@ A real recording contains real things: access keys (passwords for programs), cus
 
 It replaces what it recognises with a label, such as `[EMAIL_1]`:
 
-- values with a telling name, such as `password` or `api_key`
+- values with a telling name, such as `password` or `api_key`, also in a sentence such as "password is test@1234"
 - keys in the known formats of common services, such as GitHub, Slack and Stripe
 - personal details such as emails, phone numbers, IP addresses, and the user name in a folder path such as `C:\Users\maya`
 

@@ -23,18 +23,20 @@ The problems are well evidenced; demand for small tools that solve them is not. 
 | **Response-schema diff** (0.5.0) | Judges the shape an AI must answer in by what the answer guarantees. Recognises OpenAI's `response_format` and `text.format` and Anthropic's `output_config.format`; for a plain schema you say what it is for | Nobody outside the project mentions it by the end of March 2027 |
 | **Test one real example** (website only) | Checks one pasted tool call or AI answer against both versions, and lists the fields that do not fit or that the new version ignores | Nobody outside the project mentions it by the end of March 2027 |
 | **Clean logs and session files** | The Redactor at `/redact/` and the CLI command `redact`: JSON, JSON Lines and plain text, with the same label for the same value and a report of what was hidden | Nobody outside the project reports a missed or over-hidden value by the end of March 2027 |
-| **HAR files in the Redactor** (not in an npm release yet) | Hides login codes, session IDs, SAML data and form passwords, opens base64, and takes out content it cannot check ([the problem](problems/har-files.md)) | Nobody outside the project uses it or reports a problem by the end of March 2027 |
+| **HAR files in the Redactor** (0.6.0) | Hides login codes, session IDs, SAML data and form passwords, opens base64, and takes out content it cannot check ([the problem](problems/har-files.md)) | Nobody outside the project uses it or reports a problem by the end of March 2027 |
 
 Provider warnings do not call the real APIs. Before any of their rules may block a PR, confirm that rule against the provider, which needs an API key.
 
 ## Open work
 
-Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-sharing problems. HAR support (now shipped) and shortening long values were added on 2026-12-31. Nehal decides what gets built.
+Decided on 2026-12-31: no new features until the launch in the week of 2027-01-04 brings in users, whose problems then set the order. Fixes continue. Nehal decides what gets built.
 
-| Order | Item | First version | Stop if |
-| --- | --- | --- | --- |
-| 1 | **Shorten long values** in the Redactor and the `redact` command | Off by default. Cuts long texts and leaves a note such as `[3,200 characters cut]`. In 12 of our own session files, cutting texts over 2,000 characters would remove about 56% of the size | It hides the part that shows the bug too often, or nobody uses it within three months |
-| 2 | **Test many saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
+Build these only if someone asks:
+
+| Item | First version | Why it waits |
+| --- | --- | --- |
+| **Test many saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Nobody has asked for it |
+| **Shorten long values** in the Redactor and the `redact` command | Off by default. Cuts long texts and leaves a note such as `[3,200 characters cut]` | Nobody was found complaining that logs are too large to share. Cutting texts over 2,000 characters would remove about 56% of the size of 12 of our own session files, but it can also remove the part that shows the bug |
 
 HAR files are not specific to AI, but they record AI and MCP web traffic, so they count as debugging data to clean. This does not open the door to viewers or converters for other file types.
 
@@ -42,14 +44,7 @@ HAR files are not specific to AI, but they record AI and MCP web traffic, so the
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.5.0:
-
-- `checkExample` in `@plaindebug/core`, which the website uses. The CLI does not use it, so it is no reason for a release.
-- Fixed in `redact`: a password, key or token in a sentence, such as "password is test@1234", was not hidden. A password that is an ordinary word is still missed.
-- Fixed in `redact`: a file with tens of thousands of spaces, line breaks or dashes in a row could take seconds to minutes. The same goes for the reports of `plaindebug-diff`.
-- Changed in reports: removing a required property is listed once, as "Property removed". The extra "No longer required" or "No longer guaranteed" entry is gone. No verdict changes, but the counts in a report can be lower.
-- New in `redact`: HAR files. This makes the next release 0.6.0.
-- Changed in `redact`: login codes and session IDs in web addresses, such as `?code=`, are hidden in every kind of file.
+Nothing since 0.6.0.
 
 ## Split on the next big edit
 

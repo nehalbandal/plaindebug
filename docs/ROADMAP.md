@@ -20,7 +20,7 @@ The problems are well evidenced; demand for small tools that solve them is not. 
 | **Provider warnings** | Warns when Anthropic or OpenAI is likely to refuse a tool ([the problem](problems/provider-refusals.md)). Never blocks | Users report that a warning is wrong and the rule cannot be fixed, or maintainers of affected projects show no interest |
 | **Hidden characters and clearer description changes** | Flags invisible Unicode ([the problem](problems/hidden-characters.md)) and never blocks. Every change says why it matters, and the website marks the changed words of a description | Normal text such as emoji or right-to-left languages triggers it |
 | **Broken tool lists** | Blocks a schema that gets the whole list refused, with a setting for the oldest MCP version. Warns when a list is only one page | Apps stop refusing such lists, or a block turns out to be wrong |
-| **Response-schema diff** (not released yet) | Judges the shape an AI must answer in by what the answer guarantees. Recognises OpenAI's `response_format` and `text.format` and Anthropic's `output_config.format`; for a plain schema you say what it is for | Nobody outside the project mentions it by the end of March 2027 |
+| **Response-schema diff** (0.5.0) | Judges the shape an AI must answer in by what the answer guarantees. Recognises OpenAI's `response_format` and `text.format` and Anthropic's `output_config.format`; for a plain schema you say what it is for | Nobody outside the project mentions it by the end of March 2027 |
 | **Clean logs and session files** | The Redactor at `/redact/` and the CLI command `redact`: JSON, JSON Lines and plain text, with the same label for the same value and a report of what was hidden | Nobody outside the project reports a missed or over-hidden value by the end of March 2027 |
 
 Provider warnings do not call the real APIs. Before any of their rules may block a PR, confirm that rule against the provider, which needs an API key.
@@ -42,11 +42,9 @@ HAR files are not specific to AI, but they record AI and MCP web traffic, so the
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.4.1:
+Since 0.5.0:
 
-- Response-schema diff, with the new `--response-schema` option. The release notes must say that a request with `response_format` is now judged as an answer, so a check that passed can fail.
-- A warning when the CLI does not recognise a format, as on the website. The exit code stays the same.
-- After the release: show the "Automate this check in CI" link for response schemas too, with a snippet that uses the option. It is hidden there because 0.4.1 does not know the option.
+- Nothing to publish yet. Once 0.5.0 is on npm: show the "Automate this check in CI" link on the website for response schemas too, with a snippet that uses `--response-schema`. It is hidden there because 0.4.1 does not know the option.
 
 ## Split on the next big edit
 

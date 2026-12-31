@@ -1,6 +1,6 @@
 # PlainDebug
 
-> Local-first, zero-trust web utilities for AI developers: catch breaking changes in tool definitions (Model Context Protocol (MCP), OpenAI and Anthropic formats) and in response schemas (structured outputs), and redact sensitive data from logs, AI session files and JSON before sharing them.
+> Local-first, zero-trust web utilities for AI developers: catch breaking changes in tool definitions (Model Context Protocol (MCP), OpenAI and Anthropic formats) and in response schemas (structured outputs), and redact sensitive data from logs, AI session files, HAR files and JSON before sharing them.
 
 All tools run entirely in the browser with no uploads, no accounts, and a strict Content Security Policy (CSP). Payloads and tool snapshots never leave the user's machine.
 
@@ -8,7 +8,7 @@ All tools run entirely in the browser with no uploads, no accounts, and a strict
 
 - [Schema Diff](https://plaindebug.com/schema-diff/): Compare baseline and candidate tool definitions (MCP `tools/list`, OpenAI or Anthropic format) side-by-side to catch breaking schema changes (removed tools/properties, newly required inputs, narrowed types/enums). Also compares response schemas, the shape an AI must answer in (OpenAI `response_format` and `text.format`, Anthropic `output_config.format`, or a plain JSON Schema), where a field that becomes optional or nullable is breaking. Can test one real tool call or AI answer against both versions. Includes Markdown summary export.
 - [MCP Payload Inspector](https://plaindebug.com/mcp-inspector/): Validate JSON structure, inspect `tools/list` definitions or `tools/call` runtime responses, run deterministic structural lint checks (nesting depth), pattern-based detect and redact common credentials and PII (review before sharing), and safely minify outer JSON whitespace without altering embedded values.
-- [Redactor](https://plaindebug.com/redact/): Hide credentials and personal data in logs, AI session files (JSON Lines) and JSON, pasted or opened as a file. The same value always gets the same label, such as `[EMAIL_1]`. Reports what kind of value was hidden and on which lines. Pattern-based: review the result before sharing. Also in the terminal: `npx @plaindebug/cli redact <file> --out <cleaned file>`.
+- [Redactor](https://plaindebug.com/redact/): Hide credentials and personal data in logs, AI session files (JSON Lines), HAR files (browser network recordings) and JSON, pasted or opened as a file. The same value always gets the same label, such as `[EMAIL_1]`. Reports what kind of value was hidden and on which lines. Pattern-based: review the result before sharing. Also in the terminal: `npx @plaindebug/cli redact <file> --out <cleaned file>`.
 
 ## Learn Guides
 

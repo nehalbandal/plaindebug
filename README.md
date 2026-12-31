@@ -2,7 +2,7 @@
 
 Local-first tools for AI developers: catch changes to tools and AI response schemas that break your app, and strip secrets from debugging data before you share it. No uploads, no account.
 
-Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on JSON, AI session files (JSON Lines) and plain text logs.
+Tool definitions can be in MCP, OpenAI or Anthropic format. Redaction works on JSON, AI session files (JSON Lines), HAR files (browser recordings) and plain text logs.
 
 ![A pull request check log showing that the echo tool was removed, a breaking change](docs/images/breaking-change-log.png)
 

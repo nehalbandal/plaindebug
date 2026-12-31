@@ -29,7 +29,7 @@ export default function App() {
         </a>
         <a className="tool-card" href="/redact/">
           <span className="tool-title">Is this log safe to share?</span>
-          <span className="tool-description">Paste or open a log, AI session file or JSON. Hide secrets and personal data before you share it.</span>
+          <span className="tool-description">Paste or open a log, AI session file, HAR file or JSON. Hide secrets and personal data before you share it.</span>
           <div className="tool-card-actions">
             <span className="tool-link">Clean a file <span aria-hidden="true">→</span></span>
           </div>

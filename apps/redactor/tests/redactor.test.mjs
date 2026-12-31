@@ -28,3 +28,13 @@ test('the examples hide every secret and keep what happened', () => {
   assert.equal(log.text.match(/\/home\/\[USER_1\]\/support-bot/g).length, 2);
   assert.match(log.text, /ERROR Payment service refused key \[API_KEY_1\]/);
 });
+
+test('the HAR example hides the login and shows why the call failed', () => {
+  const { format, text } = cleanText(SAMPLES[2].text);
+  assert.equal(format, 'har');
+  assert.doesNotMatch(text, /EXAMPLE-|maya|base64/);
+  // The login code in the address, the address parameters and the form.
+  assert.equal(text.match(/\[SECRET_1\]/g).length, 3);
+  assert.match(text, /the scope tickets:write is missing/);
+  assert.equal(cleanedFileName(undefined, format), 'cleaned.har');
+});

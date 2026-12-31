@@ -3,6 +3,7 @@ import { previewOf } from './textFile';
 
 const formatNotes: Record<CleanedText['format'], string> = {
   json: 'read as JSON.',
+  har: 'read as a HAR file. Pictures and other content that cannot be checked are always taken out.',
   jsonl: 'read as JSON Lines.',
   text: 'read as plain text. A secret may be missed when its name is on another line.',
 };

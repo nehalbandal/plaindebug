@@ -29,10 +29,11 @@ const labelNames: Record<RedactionCategory, string> = {
   'US SSN': 'SSN',
   'User name': 'USER',
   'Phone number': 'PHONE',
+  'Unreadable content': 'CONTENT',
 };
 const labelText = String.raw`\[(?:REDACTED|(?:${Object.values(labelNames).join('|')})_\d+)\]`;
 const startsMaskedPattern = new RegExp(`^${labelText}`);
-const isMasked = (text: string) => startsMaskedPattern.test(text);
+export const isMasked = (text: string) => startsMaskedPattern.test(text);
 
 // Quotes may be escaped, because logs often hold JSON inside a JSON string.
 // Repeats are capped so that long runs of backslashes stay fast.
@@ -145,12 +146,13 @@ const categories: RedactionCategory[] = [
   'US SSN',
   'Phone number',
   'User name',
+  'Unreadable content',
 ];
 
 type Counts = Partial<Record<RedactionCategory, number>>;
 
 /** Gives a hidden value its replacement. Without one, every value becomes `[REDACTED]`. */
-type Labeler = (category: RedactionCategory, value: JsonValue) => string;
+export type Labeler = (category: RedactionCategory, value: JsonValue) => string;
 
 interface Tally {
   counts: Counts;
@@ -215,7 +217,24 @@ function mask(tally: Tally, category: RedactionCategory, value: JsonValue) {
   return tally.label ? tally.label(category, value) : REDACTED;
 }
 
-function isSensitiveText(key: string, value: string) {
+// Values that log someone in, by names too short or too common to look for everywhere.
+const loginNamePattern = /^(?:samlrequest|samlresponse|samlart|wresult|codeverifier|devicecode|usercode|(?:client)?assertion|t?otp(?:code)?|passcode|(?:mfa|sms|authorization|verification|onetime|twofactor)code|.*(?:sessionid|sessid|sessionkey|csrf|xsrf)|x?session|(?:connect)?sid|xauthkey|.*(?:subscription|functions|master)key)$/;
+
+/** Whether the name says that the value logs someone in, such as "SAMLResponse" or "Mcp-Session-Id". */
+export function isLoginSecret(key: string, value: string) {
+  return value.length >= 4 && !/^(?:true|false|null|undefined)$/i.test(value) && loginNamePattern.test(normalizeKey(key));
+}
+
+/** The same for "code" and "state", which are often harmless: "code=404", "state=open". */
+export function isRandomLoginValue(key: string, value: string) {
+  if (!/^(?:code|state|ticket|relaystate)$/.test(normalizeKey(key)) || /\s/.test(value)) return false;
+  return (value.length >= 8 && /[a-z]/i.test(value) && /\d/.test(value))
+    || (value.length >= 16 && /[a-z]/.test(value) && /[A-Z]/.test(value));
+}
+
+export function isSensitiveText(key: string, value: string) {
+  // In a web page, accesskey="z" is a keyboard shortcut.
+  if (value.length === 1 && /^accesskey$/i.test(key)) return false;
   // Text has no types, so read "max_tokens=100" as the number it is.
   const isCount = /^\d[\d.,]*$/.test(value) && tokenCountKeyPattern.test(normalizeKey(key));
   return isSensitiveField(key, isCount ? Number.parseFloat(value) : value);
@@ -281,7 +300,8 @@ function redactNamedSecrets(text: string, tally: Tally) {
       isMasked(password) ? match : `${before}${mask(tally, 'URL credential', password)}@`)
     .replace(urlQueryPattern, (match, before: string, key: string, value: string) => {
       const isSigned = /^(key|sig)$|signature$/i.test(key) && value.length >= 16;
-      if (isMasked(value) || !(isSigned || isSensitiveText(key, value))) return match;
+      const isLogin = isLoginSecret(key, value) || isRandomLoginValue(key, value);
+      if (isMasked(value) || !(isSigned || isLogin || isSensitiveText(key, value))) return match;
       return `${before}${key}=${mask(tally, 'URL credential', value)}`;
     })
     .replace(envLinePattern, maskAssignment)

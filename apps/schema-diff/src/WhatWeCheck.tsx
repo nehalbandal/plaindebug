@@ -55,7 +55,7 @@ export function WhatWeCheck() {
       </ul>
       <h3>Test one real example</h3>
       <p>
-        Open the question under the verdict and paste one real tool call or AI answer. You see whether it
+        Open the question below the list of changes and paste one real tool call or AI answer. You see whether it
         fits the old and the new version. It shows one case, so it does not replace the list of changes.
       </p>
       <h3>What we cannot tell you</h3>

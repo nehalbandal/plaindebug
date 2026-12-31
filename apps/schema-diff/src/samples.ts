@@ -50,7 +50,6 @@ export const candidateSample = {
               type: 'string',
               description:
                 'A detailed full-text search expression used to locate matching issues across every repository available to the authenticated user.',
-              examples: ['dev@example.com'],
             },
             page: {
               type: ['integer', 'string'],

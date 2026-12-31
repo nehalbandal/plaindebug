@@ -113,6 +113,7 @@ test('says when it does not recognise the files', () => {
   assert.equal(findSchemaRole({ status: 'open' }, { status: 'closed' }), 'other');
   assert.equal(findSchemaRole({ generationConfig: { responseSchema: before } }, {}), 'other');
   assert.match(formatMarkdownSummary([], { redactionCount: 0, isUnrecognized: true }), /verdicts can be wrong/);
+  assert.doesNotMatch(formatMarkdownSummary([], {}), /redacted from/);
   // In a place we do not know, even beside tools, it would be judged as an input.
   assert.equal(findSchemaRole({ body: { tools: [], response_format: chat(before) } }, {}), 'other');
 });

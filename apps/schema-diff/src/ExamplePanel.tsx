@@ -90,7 +90,7 @@ export function ExamplePanel({ baseline, candidate, isResponse, text, example, s
     : result?.status === 'checked' ? result.tools : undefined;
 
   return (
-    <details className="diff-panel example-panel">
+    <details className="example-panel">
       <summary>
         {isResponse ? 'Will a real AI answer still fit after this change?' : 'Will a real tool call still work after this change?'}
       </summary>

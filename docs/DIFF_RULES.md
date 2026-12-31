@@ -81,6 +81,18 @@ A plain JSON Schema does not say what it is for. It is judged as an input unless
 
 A format we do not recognise, such as Gemini's, is judged as an input, and both the website and the CLI say that the verdicts can be wrong. The warning never changes the CLI's exit code.
 
+## Testing a real example
+
+The website can check one real tool call or AI answer against both versions (`packages/core/src/example.ts` finds it in the pasted text, `validate.ts` checks it). It never changes the verdict of a comparison.
+
+- **Only certain problems are reported.** Rules we do not check, such as `format` or a `$ref` to another file, are named under "Not checked".
+- **A field the new schema allows but does not describe** is pointed out if the old one did describe it. A renamed optional field fails this way, without an error.
+- **A missing required input with a default** is not a problem, as in the table above, but is mentioned. In an answer it is a problem, because nothing fills it in.
+- **An answer that no longer fits is not called breaking.** Harmless changes, such as a new field, cause it too. And an old answer that still fits proves little, because new answers may differ.
+- **What a tool returned** cannot be tested yet.
+
+After changing `validate.ts`, run it against the official [JSON Schema test suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite). On 2026-12-31 the only mismatches were draft 3, custom vocabularies, a draft 7 rule about `$ref` and extreme rounding.
+
 ## Explanations
 
 Each change comes with one sentence on why it matters, shown on the website and in both CLI report formats. The sentences are in `packages/core/src/explain.ts` and are matched by the start of the change's title, so **a new or renamed title needs an entry there**. An explanation never repeats names or values from the compared files, and depends on the direction where inputs and outputs differ.

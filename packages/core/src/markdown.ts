@@ -4,7 +4,8 @@ import { redactChange, redactText } from './redaction.ts';
 import type { ChangeCategory, DiffChange, HiddenCharacters, McpVersion, ProviderWarning, ToolListSide } from './types.ts';
 
 export interface MarkdownSummaryOptions {
-  redactionCount: number;
+  /** Left out of the report when there is no JSON export for it to describe. */
+  redactionCount?: number;
   includePii?: boolean;
   hiddenCharacters?: readonly HiddenCharacters[];
   providerWarnings?: readonly ProviderWarning[];
@@ -126,8 +127,9 @@ export function formatMarkdownSummary(
   return [
     '## Schema diff summary',
     '',
-    `**Sensitive values redacted from JSON exports:** ${options.redactionCount}`,
-    '',
+    ...(options.redactionCount === undefined
+      ? []
+      : [`**Sensitive values redacted from JSON exports:** ${options.redactionCount}`, '']),
     ...(options.mcpVersion === '2026-07-28'
       ? ['**Checked for:** apps that support MCP 2026-07-28 or newer. Older apps may refuse these tools.', '']
       : []),

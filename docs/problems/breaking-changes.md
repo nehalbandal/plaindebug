@@ -32,6 +32,8 @@ Each change comes with one sentence on why it matters, such as "Calls that do no
 
 An AI picks a tool by reading its description, so a small rewording can matter: "Search issues" and "Search open issues" lead to different answers. When a description changes, the website marks the words that were added or removed, so you don't have to compare two paragraphs by eye.
 
+You can also paste one real call or answer from your logs on the website, and see which boxes no longer fit. It is one case, not proof: other calls can still break.
+
 The same two files always give the same answer, because it uses fixed rules rather than an AI. It works on the website, on the command line and on pull requests.
 
 A server with many tools can send its list in pages. If a file holds only one page, we say so, because the comparison may then miss tools or call them removed.

@@ -139,6 +139,35 @@ test('schema diff judges a response schema by what the answer guarantees', async
   await expect(automate).toBeHidden();
 });
 
+test('schema diff tests one real example against both versions', async ({ page }) => {
+  await page.goto('/schema-diff/');
+  const panel = page.locator('.example-panel');
+  const example = panel.getByLabel('Paste one real tool call or AI answer');
+  await expect(example).toBeHidden();
+  await panel.getByText('Will a real tool call still work after this change?').click();
+  await panel.getByRole('button', { name: 'Try a sample call' }).click();
+  await expect(panel.getByText('This call no longer fits')).toBeVisible();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'search_text' })).toContainText('is required, but missing here');
+
+  // Arguments alone do not say which of the two tools they are for.
+  await example.fill('{"query":"login fails"}');
+  await panel.getByLabel('These arguments are for').selectOption('search_issues');
+  await expect(panel.getByText('This call no longer fits')).toBeVisible();
+  await example.fill('{');
+  await expect(panel.getByText('⚠')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Load response sample' }).click();
+  await expect(example).toHaveValue('');
+  await panel.getByRole('button', { name: 'Try a sample answer' }).click();
+  await expect(panel.getByText('This answer no longer fits')).toBeVisible();
+  await expect(panel.getByRole('listitem').filter({ hasText: 'short_summary' })).toBeVisible();
+
+  // Without a change there is nothing to test.
+  await panel.getByRole('button', { name: 'Clear example' }).click();
+  for (const side of ['OLD', 'NEW']) await page.getByLabel(`Paste the ${side} tools/list response`).fill('{"tools":[]}');
+  await expect(panel).toBeHidden();
+});
+
 test('schema diff shows a message hidden in the sample', async ({ page }) => {
   await page.goto('/schema-diff/');
   await page.getByRole('link', { name: 'hidden characters in 1 place' }).click();
@@ -151,6 +180,10 @@ test('schema diff shows a message hidden in the sample', async ({ page }) => {
 test('schema diff marks the changed words of a description and says why it matters', async ({ page }) => {
   await page.goto('/schema-diff/');
   const row = page.getByRole('article').filter({ hasText: 'Description changed' });
+  // Breaking changes always show. The others are folded, but one click away.
+  await expect(page.getByRole('article').filter({ hasText: 'Required property added' })).toHaveCount(2);
+  await expect(row).toBeHidden();
+  await page.getByRole('button', { name: 'Show 5 other changes' }).click();
   await expect(row.locator('ins').first()).toHaveText('open ');
   await expect(row.getByText('An AI reads this text')).toBeVisible();
 });

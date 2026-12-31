@@ -9,7 +9,7 @@ Decided 2026-12-28: scope is set by problem, not by protocol (see `PROBLEM_STATE
 | Problem | Today | Possible extension |
 | --- | --- | --- |
 | Share debugging data safely | JSON, JSON Lines and plain text logs, on the website and in the CLI | HAR files (browser network recordings); redaction rules suited to RAG chunks and agent traces |
-| Catch changes that break an AI system | MCP, OpenAI and Anthropic tool definitions, and response schemas for structured outputs | Testing real examples against a changed schema |
+| Catch changes that break an AI system | MCP, OpenAI and Anthropic tool definitions, and response schemas for structured outputs. One real example on the website | Testing many saved examples |
 
 ## Shipped, and still on trial
 
@@ -21,20 +21,20 @@ The problems are well evidenced; demand for small tools that solve them is not. 
 | **Hidden characters and clearer description changes** | Flags invisible Unicode ([the problem](problems/hidden-characters.md)) and never blocks. Every change says why it matters, and the website marks the changed words of a description | Normal text such as emoji or right-to-left languages triggers it |
 | **Broken tool lists** | Blocks a schema that gets the whole list refused, with a setting for the oldest MCP version. Warns when a list is only one page | Apps stop refusing such lists, or a block turns out to be wrong |
 | **Response-schema diff** (0.5.0) | Judges the shape an AI must answer in by what the answer guarantees. Recognises OpenAI's `response_format` and `text.format` and Anthropic's `output_config.format`; for a plain schema you say what it is for | Nobody outside the project mentions it by the end of March 2027 |
+| **Test one real example** (website only) | Checks one pasted tool call or AI answer against both versions, and lists the fields that do not fit or that the new version ignores | Nobody outside the project mentions it by the end of March 2027 |
 | **Clean logs and session files** | The Redactor at `/redact/` and the CLI command `redact`: JSON, JSON Lines and plain text, with the same label for the same value and a report of what was hidden | Nobody outside the project reports a missed or over-hidden value by the end of March 2027 |
 
 Provider warnings do not call the real APIs. Before any of their rules may block a PR, confirm that rule against the provider, which needs an API key.
 
 ## Open work
 
-Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-sharing problems. HAR support, testing a real example and shortening long values were added on 2026-12-31. Nehal decides what gets built.
+Order proposed on 2026-12-29 after research into agent, MCP, RAG, LLM and data-sharing problems. HAR support and shortening long values were added on 2026-12-31. Nehal decides what gets built.
 
 | Order | Item | First version | Stop if |
 | --- | --- | --- | --- |
-| 1 | **Test one real example** in Schema Diff | Paste one real answer or tool call beside the two schemas, and see which fields no longer fit | Nobody mentions it within three months |
-| 2 | **HAR files in the Redactor** and the `redact` command | HAR is already read as JSON, and cookies, authorization headers and named tokens are hidden. Close the gaps found on 2026-12-30: login codes in URLs, session ID headers, SAML login data, and base64-encoded bodies. Add a sample and a page about the problem. No new app | Nobody outside the project uses it or reports a problem within three months |
-| 3 | **Shorten long values** in the Redactor and the `redact` command | Off by default. Cuts long texts and leaves a note such as `[3,200 characters cut]`. In 12 of our own session files, cutting texts over 2,000 characters would remove about 56% of the size | It hides the part that shows the bug too often, or nobody uses it within three months |
-| 4 | **Test many saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
+| 1 | **HAR files in the Redactor** and the `redact` command | HAR is already read as JSON, and cookies, authorization headers and named tokens are hidden. Close the gaps found on 2026-12-30: login codes in URLs, session ID headers, SAML login data, and base64-encoded bodies. Add a sample and a page about the problem. No new app | Nobody outside the project uses it or reports a problem within three months |
+| 2 | **Shorten long values** in the Redactor and the `redact` command | Off by default. Cuts long texts and leaves a note such as `[3,200 characters cut]`. In 12 of our own session files, cutting texts over 2,000 characters would remove about 56% of the size | It hides the part that shows the bug too often, or nobody uses it within three months |
+| 3 | **Test many saved tool calls against a changed schema** | Report how many saved calls no longer fit, and which field caused it | Build only if someone asks |
 
 HAR files are not specific to AI, but they record AI and MCP web traffic, so they count as debugging data to clean. This does not open the door to viewers or converters for other file types.
 
@@ -42,7 +42,10 @@ HAR files are not specific to AI, but they record AI and MCP web traffic, so the
 
 Merging to `master` deploys the website, but the CLI changes only when a new version is published. List here what is merged but not released, and anything the release notes must say.
 
-Since 0.5.0: nothing yet.
+Since 0.5.0:
+
+- `checkExample` in `@plaindebug/core`, which the website uses. The CLI does not use it, so it is no reason for a release.
+- Fixed in `redact`: a password, key or token in a sentence, such as "password is test@1234", was not hidden. A password that is an ordinary word is still missed.
 
 ## Split on the next big edit
 

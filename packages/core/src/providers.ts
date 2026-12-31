@@ -65,8 +65,8 @@ const rules: Record<ProviderRule, Omit<ProviderWarning, 'rule' | 'findings'>> = 
 const ruleOrder = Object.keys(rules) as ProviderRule[];
 
 const inputKeys = ['inputSchema', 'input_schema', 'parameters'];
-const definition = (tool: Schema) => isRecord(tool.function) ? tool.function : tool;
-const inputSchema = (tool: Schema) =>
+export const definition = (tool: Schema) => isRecord(tool.function) ? tool.function : tool;
+export const inputSchema = (tool: Schema) =>
   inputKeys.map((key) => definition(tool)[key]).find((schema) => isRecord(schema)) as Schema | undefined;
 
 function findTools(document: JsonValue): Schema[] {

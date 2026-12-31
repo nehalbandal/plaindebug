@@ -61,7 +61,7 @@ It hides secrets and personal data, and says what it hid and on which lines. It 
 
 | Use it as | Where |
 | --- | --- |
-| Website: schema diff and redactor | [`apps/schema-diff`](./apps/schema-diff) |
+| Website: schema diff | [`apps/schema-diff`](./apps/schema-diff) |
 | Website: payload inspector | [`apps/mcp-inspector`](./apps/mcp-inspector) |
 | Website: redactor for logs and session files | [`apps/redactor`](./apps/redactor) |
 | Command line | [`packages/cli`](./packages/cli) |
